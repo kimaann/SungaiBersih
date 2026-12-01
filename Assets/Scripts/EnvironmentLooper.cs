@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-100)]
 public class EnvironmentLooper : MonoBehaviour
 {
     [Header("References")]
@@ -115,6 +116,8 @@ public class EnvironmentLooper : MonoBehaviour
 
         if (customLogPrefabs != null && customLogPrefabs.Length > 0)
             naturalObstacles.logPrefabs = customLogPrefabs;
+
+        naturalObstacles.PopulateAllSegments();
 
         Debug.Log(
             "Environment Loop siap. Panjang Segment: " +
