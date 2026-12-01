@@ -93,9 +93,11 @@ void OnTriggerEnter(Collider other)
     {
         while (RemainingTime > 0f)
         {
-            RemainingTime -= Time.unscaledDeltaTime;
-
-            RemainingTime = Mathf.Max(0f, RemainingTime);
+            if (Time.timeScale > 0f)
+            {
+                RemainingTime -= Time.unscaledDeltaTime;
+                RemainingTime = Mathf.Max(0f, RemainingTime);
+            }
 
             yield return null;
         }

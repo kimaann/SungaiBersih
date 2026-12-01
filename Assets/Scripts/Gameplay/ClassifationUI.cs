@@ -67,7 +67,8 @@ public class ClassificationUI : MonoBehaviour
 
     void Update()
     {
-        if (boatTrashCollector == null ||
+        if (Time.timeScale <= 0f ||
+            boatTrashCollector == null ||
             !boatTrashCollector.IsClassifying)
             return;
 

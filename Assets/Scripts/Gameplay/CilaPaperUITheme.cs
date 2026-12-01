@@ -34,9 +34,16 @@ public class CilaPaperUITheme : MonoBehaviour
     private RiverClarityUI clarityUI;
     private BoatHealth boatHealth;
 
+    private static bool skipStartMenuOnce;
+
+    private GameObject startMenuModal;
+    private GameObject pauseButtonObj;
     private GameObject pauseModal;
     private Button pauseResumeBtn;
+    private bool isStartMenuOpen;
     private bool isPaused;
+
+    public static void SkipStartMenuOnNextLoad() => skipStartMenuOnce = true;
 
     private Image[] finishStarImages;
     private RectTransform activeModalCard;
@@ -70,10 +77,18 @@ public class CilaPaperUITheme : MonoBehaviour
         StyleFinishModal();
         StyleGameOverModal();
         BuildPauseSystem();
+        BuildStartMenu();
     }
 
     private void Update()
     {
+        if (isStartMenuOpen)
+        {
+            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space))
+                StartGameFromMenu();
+            return;
+        }
+
         if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
         {
             if (finishController == null || !finishController.GameFinished)
@@ -339,23 +354,23 @@ public class CilaPaperUITheme : MonoBehaviour
             return;
 
         // Tombol Pause di Pojok Kanan Atas
-        GameObject pauseBtnObj = new GameObject("Btn_Pause_Cila", typeof(RectTransform), typeof(Image), typeof(Button));
-        pauseBtnObj.transform.SetParent(mainCanvas.transform, false);
+        pauseButtonObj = new GameObject("Btn_Pause_Cila", typeof(RectTransform), typeof(Image), typeof(Button));
+        pauseButtonObj.transform.SetParent(mainCanvas.transform, false);
 
-        RectTransform btnRt = pauseBtnObj.GetComponent<RectTransform>();
+        RectTransform btnRt = pauseButtonObj.GetComponent<RectTransform>();
         btnRt.anchorMin = new Vector2(1f, 1f);
         btnRt.anchorMax = new Vector2(1f, 1f);
         btnRt.pivot = new Vector2(1f, 1f);
         btnRt.anchoredPosition = new Vector2(-28f, -22f);
         btnRt.sizeDelta = new Vector2(58f, 58f);
 
-        Image btnBg = pauseBtnObj.GetComponent<Image>();
+        Image btnBg = pauseButtonObj.GetComponent<Image>();
         btnBg.color = WoodBase;
-        AddHardShadow(pauseBtnObj, new Vector2(0f, -5f));
+        AddHardShadow(pauseButtonObj, new Vector2(0f, -5f));
 
         // Kertas dalam tombol pause
         GameObject innerPaper = new GameObject("Paper", typeof(RectTransform), typeof(Image));
-        innerPaper.transform.SetParent(pauseBtnObj.transform, false);
+        innerPaper.transform.SetParent(pauseButtonObj.transform, false);
         RectTransform ipRt = innerPaper.GetComponent<RectTransform>();
         ipRt.anchorMin = Vector2.zero;
         ipRt.anchorMax = Vector2.one;
@@ -381,7 +396,7 @@ public class CilaPaperUITheme : MonoBehaviour
             icImg.color = InkDark;
         }
 
-        Button pauseBtn = pauseBtnObj.GetComponent<Button>();
+        Button pauseBtn = pauseButtonObj.GetComponent<Button>();
         pauseBtn.onClick.AddListener(TogglePause);
 
         // Modal Pause Menu
@@ -393,18 +408,87 @@ public class CilaPaperUITheme : MonoBehaviour
         pmRt.sizeDelta = Vector2.zero;
         pauseModal.GetComponent<Image>().color = ScrimColor;
 
-        RectTransform card = CreateEmptyCilaCard(pauseModal.transform, "DIJEDA", CilaGold, InkDark, new Vector2(420f, 360f));
+        RectTransform card = CreateEmptyCilaCard(pauseModal.transform, "DIJEDA", CilaGold, InkDark, new Vector2(420f, 430f));
 
-        pauseResumeBtn = CreateModalActionButton(card, "LANJUTKAN", EcoGreen, Color.white, new Vector2(0f, 35f), TogglePause);
-        CreateModalActionButton(card, "ULANGI", CilaGold, InkDark, new Vector2(0f, -45f), RestartCurrentScene);
-        CreateModalActionButton(card, "KELUAR", DangerRed, Color.white, new Vector2(0f, -125f), QuitGame);
+        pauseResumeBtn = CreateModalActionButton(card, "LANJUTKAN", EcoGreen, Color.white, new Vector2(0f, 75f), TogglePause);
+        CreateModalActionButton(card, "ULANGI", CilaGold, InkDark, new Vector2(0f, 0f), RestartCurrentScene);
+        CreateModalActionButton(card, "MENU UTAMA", WaterTeal, Color.white, new Vector2(0f, -75f), ReturnToStartMenu);
+        CreateModalActionButton(card, "KELUAR", DangerRed, Color.white, new Vector2(0f, -150f), QuitGame);
 
         pauseModal.SetActive(false);
     }
 
+    // 7. MENU AWAL (START MENU) - Muncul saat pertama Play, dilewati saat klik ULANGI/MAIN LAGI
+    private void BuildStartMenu()
+    {
+        if (mainCanvas == null)
+            return;
+
+        if (skipStartMenuOnce)
+        {
+            skipStartMenuOnce = false;
+            isStartMenuOpen = false;
+            Time.timeScale = 1f;
+            return;
+        }
+
+        startMenuModal = new GameObject("StartMenu_Cila", typeof(RectTransform), typeof(Image));
+        startMenuModal.transform.SetParent(mainCanvas.transform, false);
+        RectTransform smRt = startMenuModal.GetComponent<RectTransform>();
+        smRt.anchorMin = Vector2.zero;
+        smRt.anchorMax = Vector2.one;
+        smRt.sizeDelta = Vector2.zero;
+        startMenuModal.GetComponent<Image>().color = ScrimColor;
+
+        RectTransform card = CreateEmptyCilaCard(startMenuModal.transform, "SUNGAI BERSIH", EcoGreen, Color.white, new Vector2(520f, 390f));
+
+        GameObject hintObj = new GameObject("ControlsHint", typeof(RectTransform), typeof(TextMeshProUGUI));
+        hintObj.transform.SetParent(card, false);
+        RectTransform hintRt = hintObj.GetComponent<RectTransform>();
+        hintRt.anchorMin = new Vector2(0.5f, 0.5f);
+        hintRt.anchorMax = new Vector2(0.5f, 0.5f);
+        hintRt.anchoredPosition = new Vector2(0f, 70f);
+        hintRt.sizeDelta = new Vector2(440f, 64f);
+
+        TextMeshProUGUI hintTmp = hintObj.GetComponent<TextMeshProUGUI>();
+        hintTmp.text = "WASD: Kemudi Kapal\n1 / 2 / 3: Pilah Sampah   •   ESC / P: Jeda";
+        hintTmp.color = InkDark;
+        hintTmp.fontSize = 19f;
+        hintTmp.fontStyle = FontStyles.Bold;
+        hintTmp.alignment = TextAlignmentOptions.Center;
+
+        Button startBtn = CreateModalActionButton(card, "MULAI", EcoGreen, Color.white, new Vector2(0f, -25f), StartGameFromMenu);
+        CreateModalActionButton(card, "KELUAR", DangerRed, Color.white, new Vector2(0f, -105f), QuitGame);
+
+        isStartMenuOpen = true;
+        Time.timeScale = 0f;
+        startMenuModal.transform.SetAsLastSibling();
+
+        if (pauseButtonObj != null)
+            pauseButtonObj.SetActive(false);
+
+        if (EventSystem.current != null && startBtn != null)
+            EventSystem.current.SetSelectedGameObject(startBtn.gameObject);
+    }
+
+    public void StartGameFromMenu()
+    {
+        if (!isStartMenuOpen)
+            return;
+
+        isStartMenuOpen = false;
+        if (startMenuModal != null)
+            startMenuModal.SetActive(false);
+
+        if (pauseButtonObj != null)
+            pauseButtonObj.SetActive(true);
+
+        Time.timeScale = 1f;
+    }
+
     public void TogglePause()
     {
-        if (pauseModal == null)
+        if (pauseModal == null || isStartMenuOpen)
             return;
 
         isPaused = !isPaused;
@@ -422,6 +506,14 @@ public class CilaPaperUITheme : MonoBehaviour
 
     private void RestartCurrentScene()
     {
+        skipStartMenuOnce = true;
+        Time.timeScale = 1f;
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+    }
+
+    private void ReturnToStartMenu()
+    {
+        skipStartMenuOnce = false;
         Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
@@ -595,11 +687,19 @@ public class CilaPaperUITheme : MonoBehaviour
             btnRt.anchorMin = new Vector2(0.5f, 0f);
             btnRt.anchorMax = new Vector2(0.5f, 0f);
             btnRt.pivot = new Vector2(0.5f, 0f);
-            btnRt.anchoredPosition = new Vector2(0f, 42f);
-            btnRt.sizeDelta = new Vector2(260f, 60f);
+            btnRt.anchoredPosition = new Vector2(-115f, 42f);
+            btnRt.sizeDelta = new Vector2(210f, 58f);
 
             StyleCilaButton(btn, isFinishModal ? EcoGreen : CilaGold, isFinishModal ? Color.white : InkDark, "MAIN LAGI");
         }
+
+        Button menuBtn = CreateModalActionButton(card, "MENU", WaterTeal, Color.white, Vector2.zero, ReturnToStartMenu);
+        RectTransform menuRt = menuBtn.GetComponent<RectTransform>();
+        menuRt.anchorMin = new Vector2(0.5f, 0f);
+        menuRt.anchorMax = new Vector2(0.5f, 0f);
+        menuRt.pivot = new Vector2(0.5f, 0f);
+        menuRt.anchoredPosition = new Vector2(115f, 42f);
+        menuRt.sizeDelta = new Vector2(210f, 58f);
     }
 
     private Button CreateModalActionButton(Transform parent, string label, Color bgColor, Color textColor, Vector2 anchoredPos, UnityEngine.Events.UnityAction onClick)

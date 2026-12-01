@@ -446,6 +446,7 @@ public class RiverFinishController : MonoBehaviour
 
     public void RestartGame()
     {
+        CilaPaperUITheme.SkipStartMenuOnNextLoad();
         Time.timeScale = 1f;
 
         SceneManager.LoadScene(
