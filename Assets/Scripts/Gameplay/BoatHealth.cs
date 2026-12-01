@@ -54,6 +54,11 @@ public class BoatHealth : MonoBehaviour
         if (!collision.collider.CompareTag("Obstacle"))
             return;
 
+        // Abaikan kayu yang sudah terpental agar tidak memicu double damage.
+        MovingObstacle movingObstacle = collision.collider.GetComponentInParent<MovingObstacle>();
+        if (movingObstacle != null && !movingObstacle.enabled)
+            return;
+
         if (currentHealth <= 0 || Time.time < nextDamageTime)
             return;
 

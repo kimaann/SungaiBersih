@@ -19,6 +19,7 @@ public class BoatCollisionResponse : MonoBehaviour
 
     private Rigidbody boatRb;
     private BoatMovement boatMovement;
+    private CameraFollow cameraFollow;
 
     private float nextResponseTime;
 
@@ -26,6 +27,10 @@ public class BoatCollisionResponse : MonoBehaviour
     {
         boatRb = GetComponent<Rigidbody>();
         boatMovement = GetComponent<BoatMovement>();
+        cameraFollow = FindFirstObjectByType<CameraFollow>();
+
+        // Nilai Inspector lama (5) lebih pelan dari autoForwardSpeed (6), pastikan kayu terlempar melewati kapal.
+        logImpulse = Mathf.Max(logImpulse, 10f);
     }
 
     private void OnCollisionEnter(Collision collision)
@@ -33,13 +38,8 @@ public class BoatCollisionResponse : MonoBehaviour
         if (!collision.collider.CompareTag("Obstacle"))
             return;
 
-        if (Time.time < nextResponseTime)
-            return;
-
         if (collision.contactCount == 0)
             return;
-
-        nextResponseTime = Time.time + responseCooldown;
 
         ContactPoint contact = collision.GetContact(0);
 
@@ -50,30 +50,43 @@ public class BoatCollisionResponse : MonoBehaviour
         // berarti obstacle ini merupakan batu atau obstacle statis.
         if (movingObstacle == null)
         {
+            if (Time.time < nextResponseTime)
+                return;
+
+            nextResponseTime = Time.time + responseCooldown;
             ApplyRockSideShift(collision.collider);
+            if (cameraFollow != null)
+                cameraFollow.TriggerShake(0.18f, 0.35f);
             return;
         }
 
         if (!movingObstacle.enabled)
             return;
 
-        // Respons kapal untuk kayu tetap menggunakan
-        // mekanisme sebelumnya.
-        Vector3 boatDirection =
-            boatRb.worldCenterOfMass - contact.point;
-
-        boatDirection.y = 0f;
-
-        if (boatDirection.sqrMagnitude < 0.001f)
-            boatDirection = -transform.forward;
-
-        boatDirection.Normalize();
-
-        if (boatMovement != null)
+        // Respons kapal tetap dijaga cooldown, tetapi kayu selalu terpental saat ditabrak.
+        if (Time.time >= nextResponseTime)
         {
-            boatMovement.ApplyKnockback(
-                boatDirection * boatKnockbackStrength
-            );
+            nextResponseTime = Time.time + responseCooldown;
+
+            Vector3 boatDirection =
+                boatRb.worldCenterOfMass - contact.point;
+
+            boatDirection.y = 0f;
+
+            if (boatDirection.sqrMagnitude < 0.001f)
+                boatDirection = -transform.forward;
+
+            boatDirection.Normalize();
+
+            if (boatMovement != null)
+            {
+                boatMovement.ApplyKnockback(
+                    boatDirection * boatKnockbackStrength
+                );
+            }
+
+            if (cameraFollow != null)
+                cameraFollow.TriggerShake(0.14f, 0.25f);
         }
 
         // Ambil Rigidbody milik kayu

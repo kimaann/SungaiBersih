@@ -10,12 +10,16 @@ public class TrashFlowMovement : MonoBehaviour
 
     [SerializeField] private float currentSpeed = 1.2f;
 
+    private static readonly Collider[] obstacleBuffer = new Collider[8];
+
     private Rigidbody rb;
+    private BoatMovement boatMovement;
     private Vector3 normalizedFlowDirection;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+        boatMovement = FindFirstObjectByType<BoatMovement>();
 
         // Sampah tidak dipengaruhi gravitasi
         rb.useGravity = false;
@@ -46,12 +50,29 @@ public class TrashFlowMovement : MonoBehaviour
         if (currentSpeed <= 0f)
             return;
 
-        // Gerakan lurus mengikuti arus sungai
-        Vector3 movement =
-            normalizedFlowDirection *
-            currentSpeed *
-            Time.fixedDeltaTime;
+        float speedMult = boatMovement != null ? boatMovement.CurrentSpeedMultiplier : 1f;
+        float stepDist = currentSpeed * speedMult * Time.fixedDeltaTime;
+        Vector3 nextPos = rb.position + normalizedFlowDirection * stepDist;
 
-        rb.MovePosition(rb.position + movement);
+        // Belokkan sampah mengitari batu/kayu karena collider sampah bertipe Trigger.
+        int hitCount = Physics.OverlapSphereNonAlloc(nextPos, 0.9f, obstacleBuffer);
+        for (int i = 0; i < hitCount; i++)
+        {
+            Collider hit = obstacleBuffer[i];
+            if (hit == null || !hit.CompareTag("Obstacle"))
+                continue;
+
+            float offsetX = rb.position.x - hit.bounds.center.x;
+            float side = Mathf.Abs(offsetX) > 0.05f
+                ? Mathf.Sign(offsetX)
+                : (rb.position.x >= 0f ? -1f : 1f);
+
+            Vector3 deflectDir = new Vector3(side * 1.35f, 0f, 0.15f).normalized;
+            nextPos = rb.position + deflectDir * stepDist;
+            nextPos.x = Mathf.Clamp(nextPos.x, -8.2f, 8.2f);
+            break;
+        }
+
+        rb.MovePosition(nextPos);
     }
 }

@@ -39,6 +39,8 @@ public class TrashSpawner : MonoBehaviour
         }
 
         spawnedPositions.Clear();
+        // Pastikan collider batu dari NaturalRiverObstacles sudah tersinkron di PhysX sebelum cek tumpang tindih.
+        Physics.SyncTransforms();
 
         int spawnedCount = 0;
         int attempts = 0;
@@ -97,7 +99,7 @@ public class TrashSpawner : MonoBehaviour
                 }
             }
 
-            if (tooClose)
+            if (tooClose || IsBlockedByObstacle(randomPosition))
                 continue;
 
             Quaternion randomRotation =
@@ -121,5 +123,16 @@ public class TrashSpawner : MonoBehaviour
         Debug.Log(
             $"Berhasil spawn {spawnedCount} dari {spawnCount} sampah."
         );
+    }
+
+    private static bool IsBlockedByObstacle(Vector3 position)
+    {
+        Collider[] hits = Physics.OverlapSphere(position, 1.4f);
+        for (int i = 0; i < hits.Length; i++)
+        {
+            if (hits[i].CompareTag("Obstacle"))
+                return true;
+        }
+        return false;
     }
 }

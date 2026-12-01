@@ -46,6 +46,9 @@ public class MovingObstacle : MonoBehaviour
 
     public void ResetObstacle()
     {
+        if (rb == null)
+            rb = GetComponent<Rigidbody>();
+
         enabled = true;
         elapsed = 0f;
 

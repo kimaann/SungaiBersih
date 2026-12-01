@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-50)]
 public class NaturalRiverObstacles : MonoBehaviour
 {
     [Header("Custom 3D Assets (Drag Prefab Stones / Wood Logs ke sini)")]
@@ -21,8 +22,18 @@ public class NaturalRiverObstacles : MonoBehaviour
 
     [SerializeField] private int randomSeed = 42;
 
+    private bool isPopulated;
+
     private void Start()
     {
+        PopulateAllSegments();
+    }
+
+    public void PopulateAllSegments()
+    {
+        if (isPopulated)
+            return;
+
         EnvironmentLooper looper = GetComponent<EnvironmentLooper>();
         if (looper == null)
             looper = FindFirstObjectByType<EnvironmentLooper>();
@@ -30,6 +41,7 @@ public class NaturalRiverObstacles : MonoBehaviour
         if (looper == null || looper.segments == null || looper.segments.Length == 0)
             return;
 
+        isPopulated = true;
         AutoLoadInstalledAssetsIfEmpty();
 
         Random.State oldState = Random.state;
@@ -52,9 +64,6 @@ public class NaturalRiverObstacles : MonoBehaviour
 
         if (templateRock == null || templateLog == null)
             return;
-
-        ReplaceVisualWithCustomPrefab(templateRock, rockPrefabs);
-        ReplaceVisualWithCustomPrefab(templateLog, logPrefabs);
 
         // Sembunyikan template asli di Z=-75/-60 supaya tidak menghalangi titik start kapal di Segment 01
         templateRock.gameObject.SetActive(false);
@@ -142,6 +151,11 @@ public class NaturalRiverObstacles : MonoBehaviour
             rock.transform.localScale = scale;
 
             ReplaceVisualWithCustomPrefab(rock.transform, rockPrefabs, preserveOriginalProportions: true);
+
+            // Perkecil radius SphereCollider agar batu ceper/non-uniform tidak punya invisible hitbox besar.
+            if (rock.TryGetComponent(out SphereCollider sphereCol))
+                sphereCol.radius = 0.38f;
+
             rock.SetActive(true);
         }
     }
@@ -156,34 +170,48 @@ public class NaturalRiverObstacles : MonoBehaviour
         float thickness = Random.Range(0.38f, 0.52f);
         log.transform.localScale = new Vector3(thickness, lengthScale, thickness);
 
+        // BoxCollider.size.y = 2, jadi setengah panjang kayu di world space = lengthScale.
+        float halfLength = lengthScale;
+        float maxCenterX = Mathf.Max(1f, riverHalfWidth - halfLength - 0.3f);
+
         MovingObstacle mover = log.GetComponent<MovingObstacle>();
 
         if (isMoving && mover != null)
         {
-            float startX = Random.Range(-5.5f, -1.5f);
-            float travel = Random.Range(5f, 9f);
+            float minStartX = -maxCenterX;
+            float startX = Random.Range(minStartX, Mathf.Min(-0.5f, maxCenterX - 2f));
+            float maxTravel = Mathf.Max(1.5f, maxCenterX - startX);
+            float travel = Mathf.Min(Random.Range(4.5f, 8.5f), maxTravel);
             float spd = Random.Range(1.4f, 2.6f);
 
             log.transform.localPosition = new Vector3(startX, 0.5f, posZ);
             log.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
 
+            ReplaceVisualWithCustomPrefab(log.transform, logPrefabs);
+            log.SetActive(true);
             mover.Configure(Vector3.right, spd, travel);
         }
         else if (mover != null)
         {
             // Kayu tepian sungai: tetap punya MovingObstacle (gerak mengapung kecil) agar saat ditabrak tetap terpental & berputar!
             float snagX = safeCenterX > 0f
-                ? Random.Range(-riverHalfWidth + 2f, safeCenterX - safeChannelHalfWidth - 0.5f)
-                : Random.Range(safeCenterX + safeChannelHalfWidth + 0.5f, riverHalfWidth - 2f);
+                ? Random.Range(-maxCenterX, Mathf.Max(-maxCenterX, safeCenterX - safeChannelHalfWidth - 0.5f))
+                : Random.Range(Mathf.Min(maxCenterX, safeCenterX + safeChannelHalfWidth + 0.5f), maxCenterX);
+            snagX = Mathf.Clamp(snagX, -maxCenterX, maxCenterX);
 
+            Vector3 driftDir = snagX > 0f ? Vector3.left : Vector3.right;
             log.transform.localPosition = new Vector3(snagX, 0.5f, posZ);
             log.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
 
-            mover.Configure(Vector3.right, 0.6f, 0.8f);
+            ReplaceVisualWithCustomPrefab(log.transform, logPrefabs);
+            log.SetActive(true);
+            mover.Configure(driftDir, 0.6f, 0.8f);
         }
-
-        ReplaceVisualWithCustomPrefab(log.transform, logPrefabs);
-        log.SetActive(true);
+        else
+        {
+            ReplaceVisualWithCustomPrefab(log.transform, logPrefabs);
+            log.SetActive(true);
+        }
     }
 
     private void ReplaceVisualWithCustomPrefab(Transform target, GameObject[] customPrefabs, bool preserveOriginalProportions = false)

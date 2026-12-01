@@ -23,6 +23,16 @@ public class CameraFollow : MonoBehaviour
 
     private Vector3 followVelocity;
     private Vector3 currentLag;
+    private float shakeTimer;
+    private float shakeDuration;
+    private float shakeMagnitude;
+
+    public void TriggerShake(float duration = 0.16f, float magnitude = 0.3f)
+    {
+        shakeDuration = Mathf.Max(0.01f, duration);
+        shakeTimer = shakeDuration;
+        shakeMagnitude = Mathf.Max(shakeMagnitude, magnitude);
+    }
 
     void Start()
     {
@@ -87,8 +97,18 @@ public class CameraFollow : MonoBehaviour
             blend
         );
 
+        Vector3 shakeOffset = Vector3.zero;
+        if (shakeTimer > 0f)
+        {
+            shakeTimer = Mathf.Max(0f, shakeTimer - dt);
+            float falloff = shakeTimer / shakeDuration;
+            shakeOffset = Random.insideUnitSphere * (shakeMagnitude * falloff);
+            if (shakeTimer <= 0f)
+                shakeMagnitude = 0f;
+        }
+
         Vector3 desiredPosition =
-            target.position + offset + currentLag;
+            target.position + offset + currentLag + shakeOffset;
 
         transform.position = Vector3.SmoothDamp(
             transform.position,
