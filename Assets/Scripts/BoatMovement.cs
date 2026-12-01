@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -5,40 +6,68 @@ public class BoatMovement : MonoBehaviour
 {
     [Header("Movement")]
     public float moveSpeed = 7f;
-    public float autoForwardSpeed = 4f;
+    public float autoForwardSpeed = 6f;
     public float acceleration = 20f;
     public float deceleration = 28f;
 
     [Header("Slow Motion")]
     [Range(0.01f, 1f)]
     public float slowMotionMultiplier = 0.15f;
-    private bool isSlowMotion = false;
+
+    private bool isSlowMotion;
 
     [Header("Knockback")]
     [SerializeField] private float knockbackRecovery = 8f;
     [SerializeField] private float maxKnockbackSpeed = 9f;
 
+    [Header("Visual Tilt")]
+    [SerializeField] private float bankAngle = 12f;
+    [SerializeField] private float forwardPitchAngle = 10f;
+    [SerializeField] private float visualRotationSpeed = 8f;
+
     private Rigidbody rb;
+    private Transform visualTransform;
+
     private Vector3 inputDirection;
     private Vector3 movementVelocity;
     private Vector3 externalVelocity;
-    private Transform visualTransform;
 
-    public float CurrentSpeedMultiplier => isSlowMotion ? slowMotionMultiplier : 1f;
+    private Quaternion initialVisualRotation;
+
+    public float CurrentSpeedMultiplier =>
+        isSlowMotion ? slowMotionMultiplier : 1f;
 
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
+
         visualTransform = transform.Find("Boatvisual");
 
+        if (visualTransform != null)
+        {
+            initialVisualRotation = visualTransform.localRotation;
+        }
+        else
+        {
+            Debug.LogError(
+                "BoatMovement: Boatvisual tidak ditemukan!"
+            );
+        }
+
         Transform colliderTransform = transform.Find("BoatCollider");
-        if (colliderTransform != null && colliderTransform.TryGetComponent(out MeshRenderer mr))
+
+        if (colliderTransform != null &&
+            colliderTransform.TryGetComponent(out MeshRenderer mr))
+        {
             mr.enabled = false;
+        }
 
         rb.useGravity = false;
         rb.isKinematic = false;
         rb.interpolation = RigidbodyInterpolation.Interpolate;
-        rb.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        rb.collisionDetectionMode =
+            CollisionDetectionMode.ContinuousDynamic;
+
         rb.constraints =
             RigidbodyConstraints.FreezePositionY |
             RigidbodyConstraints.FreezeRotation;
@@ -56,11 +85,18 @@ public class BoatMovement : MonoBehaviour
         );
     }
 
-    // Dipanggil oleh script lain untuk mengaktifkan atau mematikan slow motion.
+    // =====================================
+    // SLOW MOTION
+    // =====================================
+
     public void SetSlowMotion(bool active)
     {
         isSlowMotion = active;
     }
+
+    // =====================================
+    // INPUT
+    // =====================================
 
     private void Update()
     {
@@ -77,63 +113,118 @@ public class BoatMovement : MonoBehaviour
             1f
         );
 
-        if (visualTransform != null)
-        {
-            // shortcut: sudut tilt tetap (-12 roll, 4 pitch), pindah ke SerializeField jika perlu tuning per kapal
-            Quaternion targetRot = Quaternion.Euler(z * 4f, 0f, -x * 12f - externalVelocity.x * 1.5f);
-            visualTransform.localRotation = Quaternion.Slerp(visualTransform.localRotation, targetRot, 10f * Time.deltaTime);
-        }
+        UpdateVisualTilt();
     }
+
+    // =====================================
+    // VISUAL ROTATION
+    // =====================================
+
+    private void UpdateVisualTilt()
+    {
+        if (visualTransform == null)
+            return;
+
+        // Kapal memiliki orientasi induk sekitar Y = 90 derajat.
+        // Karena itu:
+        // Local X = sumbu panjang kapal (roll/bank).
+        // Local Z = sumbu samping kapal (pitch).
+
+        Quaternion bankRotation = Quaternion.AngleAxis(
+            inputDirection.x * bankAngle,
+            Vector3.right
+        );
+
+        Quaternion pitchRotation = Quaternion.AngleAxis(
+            inputDirection.z * forwardPitchAngle,
+            Vector3.forward
+        );
+
+        Quaternion targetRotation =
+            initialVisualRotation *
+            bankRotation *
+            pitchRotation;
+
+        float smoothFactor = 1f - Mathf.Exp(
+            -visualRotationSpeed * Time.deltaTime
+        );
+
+        visualTransform.localRotation = Quaternion.Slerp(
+            visualTransform.localRotation,
+            targetRotation,
+            smoothFactor
+        );
+    }
+
+    // =====================================
+    // AXIS ACCELERATION
+    // =====================================
+
+    private float GetAxisRate(float current, float target)
+    {
+        bool reversing = current * target < -0.0001f;
+
+        bool acceleratingNow =
+            !reversing &&
+            Mathf.Abs(target) > Mathf.Abs(current);
+
+        return acceleratingNow ? acceleration : deceleration;
+    }
+
+    // =====================================
+    // PHYSICS MOVEMENT
+    // =====================================
 
     private void FixedUpdate()
     {
         float speedMultiplier = isSlowMotion
-            ? slowMotionMultiplier
+            ? Mathf.Clamp(slowMotionMultiplier, 0.01f, 1f)
             : 1f;
 
-        // Gerakan manual WASD dan gerakan otomatis ke depan.
-        Vector3 manualVelocity = inputDirection * moveSpeed;
-        Vector3 automaticVelocity = Vector3.forward * autoForwardSpeed;
+        // Gerakan horizontal dan vertikal di bidang sungai.
+        // Sumbu dunia dipertahankan agar tetap mengikuti kanal.
 
-        Vector3 targetVelocity =
-            (manualVelocity + automaticVelocity) * speedMultiplier;
-
-#if UNITY_6000_0_OR_NEWER
-        Vector3 velocity = rb.linearVelocity;
-#else
-        Vector3 velocity = rb.velocity;
-#endif
-
-        Vector3 currentVelocity = new Vector3(
-            velocity.x,
+        Vector3 targetVelocity = new Vector3(
+            inputDirection.x * moveSpeed,
             0f,
-            velocity.z
+            inputDirection.z * moveSpeed + autoForwardSpeed
+        ) * speedMultiplier;
+
+        // Akselerasi X dan Z dihitung terpisah.
+        float xRate = GetAxisRate(
+            movementVelocity.x,
+            targetVelocity.x
         );
 
-        float rate =
-            targetVelocity.magnitude > currentVelocity.magnitude
-                ? acceleration
-                : deceleration;
-
-        rate *= speedMultiplier;
-
-        // Perubahan kecepatan dari kontrol pemain.
-        movementVelocity = Vector3.MoveTowards(
-            movementVelocity,
-            targetVelocity,
-            rate * Time.fixedDeltaTime
+        float zRate = GetAxisRate(
+            movementVelocity.z,
+            targetVelocity.z
         );
 
-        // Knockback berkurang secara bertahap.
+        movementVelocity.x = Mathf.MoveTowards(
+            movementVelocity.x,
+            targetVelocity.x,
+            xRate * speedMultiplier * Time.fixedDeltaTime
+        );
+
+        movementVelocity.z = Mathf.MoveTowards(
+            movementVelocity.z,
+            targetVelocity.z,
+            zRate * speedMultiplier * Time.fixedDeltaTime
+        );
+
+        // Knockback recovery.
         externalVelocity = Vector3.MoveTowards(
             externalVelocity,
             Vector3.zero,
-            knockbackRecovery * speedMultiplier * Time.fixedDeltaTime
+            knockbackRecovery *
+            speedMultiplier *
+            Time.fixedDeltaTime
         );
 
-        // Gabungkan gerakan kapal dan knockback.
         Vector3 finalVelocity =
-            movementVelocity + externalVelocity * speedMultiplier;
+            movementVelocity +
+            externalVelocity * speedMultiplier;
 
 #if UNITY_6000_0_OR_NEWER
         rb.linearVelocity = new Vector3(
@@ -150,9 +241,14 @@ public class BoatMovement : MonoBehaviour
 #endif
     }
 
+    // =====================================
+    // KNOCKBACK
+    // =====================================
+
     public void ApplyKnockback(Vector3 velocityChange)
     {
         velocityChange.y = 0f;
+
         externalVelocity += velocityChange;
 
         externalVelocity = Vector3.ClampMagnitude(
