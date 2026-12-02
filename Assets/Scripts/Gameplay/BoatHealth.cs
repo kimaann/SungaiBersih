@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+[DefaultExecutionOrder(-10)]
 [RequireComponent(typeof(Rigidbody))]
 public class BoatHealth : MonoBehaviour
 {
@@ -83,6 +84,10 @@ public class BoatHealth : MonoBehaviour
         healthText.text = currentHealth > 0
             ? $"HP: {currentHealth}/{maxHealth}"
             : $"HP: 0/{maxHealth}";
+
+        healthText.color = currentHealth <= 40
+            ? new Color32(190, 42, 32, 255)
+            : new Color32(58, 31, 24, 255);
     }
 
     private void GameOver()
