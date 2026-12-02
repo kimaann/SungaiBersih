@@ -55,6 +55,7 @@ public class BoatCollisionResponse : MonoBehaviour
 
             nextResponseTime = Time.time + responseCooldown;
             ApplyRockSideShift(collision.collider);
+            GameSfx.PlayHitRock();
             if (cameraFollow != null)
                 cameraFollow.TriggerShake(0.18f, 0.35f);
             return;
@@ -102,6 +103,7 @@ public class BoatCollisionResponse : MonoBehaviour
 
         // Hentikan gerakan otomatis
         movingObstacle.enabled = false;
+        GameSfx.PlayHitWood();
 
         // Aktifkan fisika dinamis
         logRb.isKinematic = false;

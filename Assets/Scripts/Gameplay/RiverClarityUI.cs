@@ -85,13 +85,19 @@ public class RiverClarityUI : MonoBehaviour
     private void OnEnable()
     {
         if (trashCollector != null)
+        {
             trashCollector.OnClassificationAnswered += HandleClassificationAnswered;
+            trashCollector.OnClassificationTimeout += HandleClassificationTimeout;
+        }
     }
 
     private void OnDisable()
     {
         if (trashCollector != null)
+        {
             trashCollector.OnClassificationAnswered -= HandleClassificationAnswered;
+            trashCollector.OnClassificationTimeout -= HandleClassificationTimeout;
+        }
     }
 
     private void AutoFindWaterRenderers()
@@ -235,6 +241,16 @@ public class RiverClarityUI : MonoBehaviour
         }
 
         CurrentClarity = Mathf.Clamp(CurrentClarity, 0f, 100f);
+        UpdateUI();
+        CheckGameEnd();
+    }
+
+    private void HandleClassificationTimeout(TrashCategory correctCategory)
+    {
+        if (gameEnded)
+            return;
+
+        CurrentClarity = Mathf.Clamp(CurrentClarity - wrongDecrease, 0f, 100f);
         UpdateUI();
         CheckGameEnd();
     }

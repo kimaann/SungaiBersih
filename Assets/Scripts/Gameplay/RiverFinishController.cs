@@ -339,6 +339,8 @@ public class RiverFinishController : MonoBehaviour
         if (finishPanel != null)
             finishPanel.SetActive(true);
 
+        GameSfx.PlayWin();
+
         if (finishTitleText != null)
             finishTitleText.text = "LEVEL COMPLETED!";
 
@@ -404,6 +406,8 @@ public class RiverFinishController : MonoBehaviour
 
         if (gameOverPanel != null)
             gameOverPanel.SetActive(true);
+
+        GameSfx.PlayLose();
 
         if (gameOverTitleText != null)
             gameOverTitleText.text = "GAME OVER";
