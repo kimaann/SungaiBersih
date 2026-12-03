@@ -207,8 +207,8 @@ public class NaturalRiverObstacles : MonoBehaviour
             float travel = Mathf.Min(Random.Range(4.5f, 8.5f), maxTravel);
             float spd = Random.Range(1.4f, 2.6f);
 
-            log.transform.localPosition = new Vector3(startX, 0.5f, posZ);
-            log.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            log.transform.localPosition = new Vector3(startX, 0.45f, posZ);
+            log.transform.localRotation = Quaternion.Euler(0f, Random.Range(-15f, 15f), 90f);
 
             ReplaceVisualWithCustomPrefab(log.transform, logPrefabs);
             log.SetActive(true);
@@ -216,19 +216,19 @@ public class NaturalRiverObstacles : MonoBehaviour
         }
         else if (mover != null)
         {
-            // Kayu tepian sungai: tetap punya MovingObstacle (gerak mengapung kecil) agar saat ditabrak tetap terpental & berputar!
+            // Kayu tepian sungai: mengapung lembut di tempat dan tetap tersibak alami saat ditabrak.
             float snagX = safeCenterX > 0f
                 ? Random.Range(-maxCenterX, Mathf.Max(-maxCenterX, safeCenterX - safeChannelHalfWidth - 0.5f))
                 : Random.Range(Mathf.Min(maxCenterX, safeCenterX + safeChannelHalfWidth + 0.5f), maxCenterX);
             snagX = Mathf.Clamp(snagX, -maxCenterX, maxCenterX);
 
             Vector3 driftDir = snagX > 0f ? Vector3.left : Vector3.right;
-            log.transform.localPosition = new Vector3(snagX, 0.5f, posZ);
-            log.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            log.transform.localPosition = new Vector3(snagX, 0.45f, posZ);
+            log.transform.localRotation = Quaternion.Euler(0f, Random.Range(-18f, 18f), 90f);
 
             ReplaceVisualWithCustomPrefab(log.transform, logPrefabs);
             log.SetActive(true);
-            mover.Configure(driftDir, 0.6f, 0.8f);
+            mover.Configure(driftDir, 0.4f, 0.35f);
         }
         else
         {

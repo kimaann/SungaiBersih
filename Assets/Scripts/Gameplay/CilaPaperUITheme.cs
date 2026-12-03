@@ -58,6 +58,9 @@ public class CilaPaperUITheme : MonoBehaviour
     private RiverClarityUI clarityUI;
     private BoatHealth boatHealth;
     private BoatTrashCollector trashCollector;
+    private EnvironmentCheckpointManager checkpointManager;
+    private int lastCheckpointEnv = 1;
+    private bool wasRespawning;
 
     // Gameplay HUD references
     private GameObject hpBadgeObj;
@@ -149,6 +152,7 @@ public class CilaPaperUITheme : MonoBehaviour
         clarityUI = GetComponent<RiverClarityUI>() ?? FindFirstObjectByType<RiverClarityUI>();
         boatHealth = FindFirstObjectByType<BoatHealth>();
         trashCollector = FindFirstObjectByType<BoatTrashCollector>();
+        checkpointManager = FindFirstObjectByType<EnvironmentCheckpointManager>();
         mainCanvas = GetComponentInParent<Canvas>() ?? FindFirstObjectByType<Canvas>();
 
         StyleTopRiverHUD();
@@ -197,6 +201,7 @@ public class CilaPaperUITheme : MonoBehaviour
     {
         UpdateIdleAnimations();
         UpdateHitFeedbackAndHearts();
+        UpdateCheckpointToast();
         UpdateJourneyBoatMarker();
         UpdateClassificationTimerColor();
 
@@ -327,6 +332,29 @@ public class CilaPaperUITheme : MonoBehaviour
             bool alive = i < filled;
             heartImages[i].sprite = alive ? sIconHeart : (sIconHeartEmpty != null ? sIconHeartEmpty : sIconHeart);
             heartImages[i].color = alive ? Color.white : new Color(1f, 1f, 1f, 0.72f);
+        }
+    }
+
+    private void UpdateCheckpointToast()
+    {
+        if (checkpointManager == null || !checkpointManager.IsInitialized || isStartMenuOpen)
+            return;
+
+        if (checkpointManager.IsRespawning && !wasRespawning)
+        {
+            wasRespawning = true;
+            ShowToast($"CHECKPOINT {checkpointManager.CurrentEnvironmentNumber}", CoralRed, sIconRestart);
+        }
+        else if (!checkpointManager.IsRespawning && wasRespawning)
+        {
+            wasRespawning = false;
+        }
+
+        if (checkpointManager.CurrentEnvironmentNumber > lastCheckpointEnv)
+        {
+            lastCheckpointEnv = checkpointManager.CurrentEnvironmentNumber;
+            GameSfx.PlayStar();
+            ShowToast($"CHECKPOINT {lastCheckpointEnv}", RiverBlue, sIconStar);
         }
     }
 
@@ -1465,6 +1493,9 @@ public class CilaPaperUITheme : MonoBehaviour
     public void TogglePause()
     {
         if (pauseModal == null || isStartMenuOpen)
+            return;
+
+        if (checkpointManager != null && checkpointManager.IsRespawning)
             return;
 
         isPaused = !isPaused;

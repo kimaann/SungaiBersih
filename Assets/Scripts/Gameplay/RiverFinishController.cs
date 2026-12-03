@@ -415,6 +415,7 @@ public class RiverFinishController : MonoBehaviour
         if (checkpointManager != null &&
             checkpointManager.TryRespawnFromFailure(reason))
         {
+            GameSfx.PlayLose();
             return;
         }
 
