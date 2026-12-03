@@ -47,27 +47,44 @@ public class NaturalRiverObstacles : MonoBehaviour
         Random.State oldState = Random.state;
         Random.InitState(randomSeed);
 
+        // Fallback template jika ada segment stage baru yang belum punya Rock_01/Log_01
+        Transform fallbackRock = null;
+        Transform fallbackLog = null;
+        for (int s = 0; s < looper.segments.Length; s++)
+        {
+            Transform seg = looper.segments[s];
+            if (seg == null) continue;
+            if (fallbackRock == null) fallbackRock = seg.Find("Rock_01");
+            if (fallbackLog == null) fallbackLog = seg.Find("Log_01");
+        }
+
         for (int s = 0; s < looper.segments.Length; s++)
         {
             Transform segment = looper.segments[s];
             if (segment != null)
-                PopulateSegment(segment, s);
+                PopulateSegment(segment, s, fallbackRock, fallbackLog);
         }
 
         Random.state = oldState;
     }
 
-    private void PopulateSegment(Transform segment, int segmentIndex)
+    private void PopulateSegment(Transform segment, int segmentIndex, Transform fallbackRock, Transform fallbackLog)
     {
-        Transform templateRock = segment.Find("Rock_01");
-        Transform templateLog = segment.Find("Log_01");
+        Transform localRock = segment.Find("Rock_01");
+        Transform localLog = segment.Find("Log_01");
+
+        // Sembunyikan template asli lokal agar tidak menghalangi jalur kapal
+        if (localRock != null) localRock.gameObject.SetActive(false);
+        if (localLog != null) localLog.gameObject.SetActive(false);
+
+        Transform templateRock = localRock != null ? localRock : fallbackRock;
+        Transform templateLog = localLog != null ? localLog : fallbackLog;
 
         if (templateRock == null || templateLog == null)
+        {
+            Debug.LogWarning($"NaturalRiverObstacles: Template Rock_01/Log_01 tidak ditemukan untuk {segment.name}.", this);
             return;
-
-        // Sembunyikan template asli di Z=-75/-60 supaya tidak menghalangi titik start kapal di Segment 01
-        templateRock.gameObject.SetActive(false);
-        templateLog.gameObject.SetActive(false);
+        }
 
         Transform container = new GameObject("NaturalObstacles_Container").transform;
         container.SetParent(segment, false);
@@ -85,19 +102,19 @@ public class NaturalRiverObstacles : MonoBehaviour
             float phase = (segmentIndex * wavesPerSegment + i) * 0.85f;
             float safeCenterX = Mathf.Sin(phase) * 4.2f;
 
-            // 1. Gugusan Batu Tepian Kiri & Kanan (variasi ukuran tiap cluster: raksasa, sedang, kerikil)
+            // 1. Gugusan Batu Tepian Kiri & Kanan
             if (Random.value > 0.15f)
-                SpawnRockCluster(container, templateRock.gameObject, -riverHalfWidth + Random.Range(0.3f, 1.8f), baseZ + Random.Range(-5f, 5f), Random.Range(1, 5), Random.Range(0.75f, 1.45f));
+                SpawnRockCluster(container, templateRock.gameObject, -riverHalfWidth + Random.Range(0.3f, 1.8f), baseZ + Random.Range(-5f, 5f), Random.Range(1, 5), Random.Range(0.75f, 1.45f), safeCenterX);
 
             if (Random.value > 0.15f)
-                SpawnRockCluster(container, templateRock.gameObject, riverHalfWidth - Random.Range(0.3f, 1.8f), baseZ + Random.Range(-5f, 5f), Random.Range(1, 5), Random.Range(0.75f, 1.45f));
+                SpawnRockCluster(container, templateRock.gameObject, riverHalfWidth - Random.Range(0.3f, 1.8f), baseZ + Random.Range(-5f, 5f), Random.Range(1, 5), Random.Range(0.75f, 1.45f), safeCenterX);
 
-            // 2. Gugusan Batu Tengah / Sisi Berlawanan dari Jalur Aman (membuat efek jeram berkelok)
+            // 2. Gugusan Batu Tengah / Sisi Berlawanan dari Jalur Aman
             float midRockX = safeCenterX > 0f
                 ? Random.Range(-riverHalfWidth + 2.5f, safeCenterX - safeChannelHalfWidth)
                 : Random.Range(safeCenterX + safeChannelHalfWidth, riverHalfWidth - 2.5f);
 
-            SpawnRockCluster(container, templateRock.gameObject, midRockX, baseZ, Random.Range(1, 4), Random.Range(0.65f, 1.35f));
+            SpawnRockCluster(container, templateRock.gameObject, midRockX, baseZ, Random.Range(1, 4), Random.Range(0.65f, 1.35f), safeCenterX);
 
             // 3. Kayu Gelondongan (Wood Logs) di sela-sela antar gugusan batu
             if (i % 2 == 1)
@@ -109,7 +126,7 @@ public class NaturalRiverObstacles : MonoBehaviour
         }
     }
 
-    private void SpawnRockCluster(Transform parent, GameObject templateRock, float centerX, float centerZ, int count, float clusterScaleMultiplier)
+    private void SpawnRockCluster(Transform parent, GameObject templateRock, float centerX, float centerZ, int count, float clusterScaleMultiplier, float safeCenterX)
     {
         for (int i = 0; i < count; i++)
         {
@@ -122,6 +139,11 @@ public class NaturalRiverObstacles : MonoBehaviour
                 );
 
             float posX = Mathf.Clamp(centerX + offset.x, -riverHalfWidth, riverHalfWidth);
+
+            // Jaga koridor jalur aman kapal agar batu anak tidak menutup lintasan
+            if (Mathf.Abs(posX - safeCenterX) < safeChannelHalfWidth)
+                continue;
+
             float posZ = centerZ + offset.z;
 
             // Kontras ukuran tinggi: boulder besar (2.4x-3.4x), batu sedang (1.1x-1.8x), batu kecil/ceper (0.45x-0.85x)
@@ -179,7 +201,8 @@ public class NaturalRiverObstacles : MonoBehaviour
         if (isMoving && mover != null)
         {
             float minStartX = -maxCenterX;
-            float startX = Random.Range(minStartX, Mathf.Min(-0.5f, maxCenterX - 2f));
+            float maxStartX = Mathf.Max(minStartX, Mathf.Min(-0.5f, maxCenterX - 2f));
+            float startX = Random.Range(minStartX, maxStartX);
             float maxTravel = Mathf.Max(1.5f, maxCenterX - startX);
             float travel = Mathf.Min(Random.Range(4.5f, 8.5f), maxTravel);
             float spd = Random.Range(1.4f, 2.6f);

@@ -58,6 +58,9 @@ public class RiverFinishController : MonoBehaviour
 
     public bool GameFinished => gameFinished;
     public float FinishZ => finishZ;
+    public float OneStarMinClarity => oneStarMinClarity;
+    public float TwoStarMinClarity => twoStarMinClarity;
+    public float ThreeStarMinClarity => threeStarMinClarity;
 
     private void Awake()
     {
@@ -301,7 +304,7 @@ public class RiverFinishController : MonoBehaviour
         }
     }
 
-    private int CalculateStars(float clarity)
+    public int CalculateStars(float clarity)
     {
         if (clarity >= threeStarMinClarity)
             return 3;
@@ -432,7 +435,10 @@ public class RiverFinishController : MonoBehaviour
                 boat.GetComponent<BoatTrashCollector>();
 
             if (collector != null)
+            {
+                collector.CancelClassification();
                 collector.enabled = false;
+            }
         }
 
         if (boatRigidbody != null)

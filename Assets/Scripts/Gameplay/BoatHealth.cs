@@ -24,7 +24,9 @@ public class BoatHealth : MonoBehaviour
 
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
+    public int DamagePerHit => damagePerHit;
     public bool IsAlive => currentHealth > 0;
+    public float LastDamageTime { get; private set; } = -999f;
 
     private void Awake()
     {
@@ -64,6 +66,7 @@ public class BoatHealth : MonoBehaviour
             return;
 
         nextDamageTime = Time.time + damageCooldown;
+        LastDamageTime = Time.time;
 
         currentHealth = Mathf.Max(
             0,

@@ -35,58 +35,44 @@ public class BoatTrashCollector : MonoBehaviour
     // Event ketika waktu habis
     public event Action<TrashCategory> OnClassificationTimeout;
 
+    // Event ketika klasifikasi dibatalkan (misal Game Over / Finish)
+    public event Action OnClassificationCancelled;
+
     void Awake()
     {
         boatMovement = GetComponent<BoatMovement>();
     }
 
-    
-void OnTriggerEnter(Collider other)
-{
-    Debug.Log("TRIGGER TERDETEKSI: " + other.name);
-
-    if (isClassifying)
+    void OnTriggerEnter(Collider other)
     {
-        Debug.Log("Klasifikasi masih berlangsung.");
-        return;
-    }
+        if (isClassifying)
+            return;
 
-    TrashItem trashItem =
-        other.GetComponentInParent<TrashItem>();
+        TrashItem trashItem =
+            other.GetComponentInParent<TrashItem>();
 
-    if (trashItem == null)
-    {
-        Debug.LogWarning(
-            "Collider terdeteksi, tetapi TrashItem tidak ditemukan: "
-            + other.name
+        if (trashItem == null)
+            return;
+
+        CurrentTrashName = trashItem.TrashDisplayName;
+        CurrentTrashCategory = trashItem.Category;
+
+        isClassifying = true;
+
+        boatMovement.SetSlowMotion(true);
+
+        Destroy(trashItem.gameObject);
+
+        RemainingTime = classificationDuration;
+
+        classificationRoutine =
+            StartCoroutine(ClassificationTimer());
+
+        OnTrashCollected?.Invoke(
+            CurrentTrashName,
+            CurrentTrashCategory
         );
-        return;
     }
-
-    CurrentTrashName = trashItem.TrashDisplayName;
-    CurrentTrashCategory = trashItem.Category;
-
-    isClassifying = true;
-
-    boatMovement.SetSlowMotion(true);
-
-    Destroy(trashItem.gameObject);
-
-    Debug.Log(
-        "Sampah diambil: " + CurrentTrashName +
-        " | Kategori: " + CurrentTrashCategory
-    );
-
-    RemainingTime = classificationDuration;
-
-    classificationRoutine =
-        StartCoroutine(ClassificationTimer());
-
-    OnTrashCollected?.Invoke(
-        CurrentTrashName,
-        CurrentTrashCategory
-    );
-}
 
 
     IEnumerator ClassificationTimer()
@@ -106,8 +92,6 @@ void OnTriggerEnter(Collider other)
 
         if (!isClassifying) yield break;
 
-        Debug.Log("Waktu klasifikasi habis!");
-
         // Beritahu sistem bahwa player tidak menjawab
         OnClassificationTimeout?.Invoke(
             CurrentTrashCategory
@@ -124,15 +108,6 @@ void OnTriggerEnter(Collider other)
         bool isCorrect =
             selectedCategory == CurrentTrashCategory;
 
-        if (isCorrect)
-        {
-            Debug.Log("JAWABAN BENAR! Kejernihan +10%");
-        }
-        else
-        {
-            Debug.Log("JAWABAN SALAH! Kejernihan -5%");
-        }
-
         // Kirim hasil jawaban ke sistem lain
         OnClassificationAnswered?.Invoke(
             isCorrect,
@@ -141,6 +116,15 @@ void OnTriggerEnter(Collider other)
         );
 
         FinishClassification();
+    }
+
+    public void CancelClassification()
+    {
+        if (!isClassifying && classificationRoutine == null)
+            return;
+
+        FinishClassification();
+        OnClassificationCancelled?.Invoke();
     }
 
     private void FinishClassification()

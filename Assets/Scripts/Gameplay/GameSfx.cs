@@ -59,6 +59,7 @@ public static class GameSfx
         if (source == null)
         {
             GameObject host = new GameObject("GameSfx_AudioHost");
+            Object.DontDestroyOnLoad(host);
             source = host.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = 0f;

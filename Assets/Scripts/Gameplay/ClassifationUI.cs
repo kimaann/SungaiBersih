@@ -34,6 +34,7 @@ public class ClassificationUI : MonoBehaviour
             boatTrashCollector.OnTrashCollected += ShowPanel;
             boatTrashCollector.OnClassificationAnswered += HidePanel;
             boatTrashCollector.OnClassificationTimeout += HidePanel;
+            boatTrashCollector.OnClassificationCancelled += HidePanelImmediate;
         }
 
         if (btnOrganik != null)
@@ -53,6 +54,7 @@ public class ClassificationUI : MonoBehaviour
             boatTrashCollector.OnTrashCollected -= ShowPanel;
             boatTrashCollector.OnClassificationAnswered -= HidePanel;
             boatTrashCollector.OnClassificationTimeout -= HidePanel;
+            boatTrashCollector.OnClassificationCancelled -= HidePanelImmediate;
         }
 
         if (btnOrganik != null)
@@ -106,18 +108,18 @@ public class ClassificationUI : MonoBehaviour
         classificationPanel.SetActive(true);
     }
 
-    void HidePanel(TrashCategory category)
+    void HidePanelImmediate()
     {
-        classificationPanel.SetActive(false);
+        if (classificationPanel != null)
+            classificationPanel.SetActive(false);
     }
+
+    void HidePanel(TrashCategory category) => HidePanelImmediate();
 
     void HidePanel(
         bool isCorrect,
         TrashCategory selectedCategory,
-        TrashCategory correctCategory)
-    {
-        classificationPanel.SetActive(false);
-    }
+        TrashCategory correctCategory) => HidePanelImmediate();
 
     // Button Organik
     public void ChooseOrganik()
@@ -139,7 +141,8 @@ public class ClassificationUI : MonoBehaviour
 
     void SubmitAnswer(TrashCategory category)
     {
-        if (boatTrashCollector == null ||
+        if (Time.timeScale <= 0f ||
+            boatTrashCollector == null ||
             !boatTrashCollector.IsClassifying)
             return;
 

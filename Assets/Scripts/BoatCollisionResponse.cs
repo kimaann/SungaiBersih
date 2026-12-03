@@ -19,6 +19,7 @@ public class BoatCollisionResponse : MonoBehaviour
 
     private Rigidbody boatRb;
     private BoatMovement boatMovement;
+    private BoatHealth boatHealth;
     private CameraFollow cameraFollow;
 
     private float nextResponseTime;
@@ -27,6 +28,7 @@ public class BoatCollisionResponse : MonoBehaviour
     {
         boatRb = GetComponent<Rigidbody>();
         boatMovement = GetComponent<BoatMovement>();
+        boatHealth = GetComponent<BoatHealth>();
         cameraFollow = FindFirstObjectByType<CameraFollow>();
 
         // Nilai Inspector lama (5) lebih pelan dari autoForwardSpeed (6), pastikan kayu terlempar melewati kapal.
@@ -38,8 +40,13 @@ public class BoatCollisionResponse : MonoBehaviour
         if (!collision.collider.CompareTag("Obstacle"))
             return;
 
+        if (boatHealth != null && !boatHealth.IsAlive)
+            return;
+
         if (collision.contactCount == 0)
             return;
+
+        bool tookDamageThisFrame = boatHealth == null || Mathf.Approximately(boatHealth.LastDamageTime, Time.time);
 
         ContactPoint contact = collision.GetContact(0);
 
@@ -55,9 +62,12 @@ public class BoatCollisionResponse : MonoBehaviour
 
             nextResponseTime = Time.time + responseCooldown;
             ApplyRockSideShift(collision.collider);
-            GameSfx.PlayHitRock();
-            if (cameraFollow != null)
-                cameraFollow.TriggerShake(0.18f, 0.35f);
+            if (tookDamageThisFrame)
+            {
+                GameSfx.PlayHitRock();
+                if (cameraFollow != null)
+                    cameraFollow.TriggerShake(0.18f, 0.35f);
+            }
             return;
         }
 
@@ -86,7 +96,7 @@ public class BoatCollisionResponse : MonoBehaviour
                 );
             }
 
-            if (cameraFollow != null)
+            if (tookDamageThisFrame && cameraFollow != null)
                 cameraFollow.TriggerShake(0.14f, 0.25f);
         }
 
@@ -193,11 +203,6 @@ public class BoatCollisionResponse : MonoBehaviour
         {
             boatMovement.ApplyKnockback(sideShift);
         }
-
-        Debug.Log(
-            "Rock Collision: Boat shifted " +
-            (sideDirection < 0 ? "LEFT" : "RIGHT")
-        );
     }
 
 }
