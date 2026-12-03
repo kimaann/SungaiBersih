@@ -100,6 +100,26 @@ public class BoatTrashCollector : MonoBehaviour
         FinishClassification();
     }
 
+    // Membatalkan proses klasifikasi jika kapal harus respawn.
+    // Tidak mengirim penalti timeout karena pemain sedang dipindahkan ke checkpoint.
+    public void CancelClassificationForRespawn()
+    {
+        if (classificationRoutine != null)
+        {
+            StopCoroutine(classificationRoutine);
+            classificationRoutine = null;
+        }
+
+        isClassifying = false;
+        RemainingTime = 0f;
+        CurrentTrashName = string.Empty;
+
+        if (boatMovement != null)
+            boatMovement.SetSlowMotion(false);
+
+        OnClassificationCancelled?.Invoke();
+    }
+
     // Dipanggil ketika player memilih salah satu kategori
     public void SubmitAnswer(TrashCategory selectedCategory)
     {

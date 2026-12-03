@@ -228,6 +228,13 @@ public class CilaPaperUITheme : MonoBehaviour
             HandleHorizontalMenuNav(isWin ? finishEntries : gameOverEntries, ref resultSel);
             return;
         }
+        else if (resultPopulated)
+        {
+            // Reset state UI saat permainan dilanjutkan kembali lewat Retry Checkpoint
+            resultPopulated = false;
+            if (pauseButtonGroup != null)
+                pauseButtonGroup.SetActive(true);
+        }
 
         if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
         {
@@ -1481,8 +1488,28 @@ public class CilaPaperUITheme : MonoBehaviour
 
     private void RestartCurrentScene()
     {
-        skipStartMenuOnce = true;
+        // Tutup Pause Menu terlebih dahulu.
+        isPaused = false;
+
+        if (pauseModal != null)
+            pauseModal.SetActive(false);
+
         Time.timeScale = 1f;
+
+        // Retry dari Pause Menu harus menggunakan checkpoint terakhir,
+        // bukan memuat ulang scene dari Environment 01.
+        RiverFinishController controller = finishController != null
+            ? finishController
+            : FindFirstObjectByType<RiverFinishController>();
+
+        if (controller != null)
+        {
+            controller.RetryFromCheckpoint();
+            return;
+        }
+
+        // Fallback jika RiverFinishController tidak ditemukan.
+        skipStartMenuOnce = true;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 

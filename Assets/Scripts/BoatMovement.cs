@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -9,6 +8,11 @@ public class BoatMovement : MonoBehaviour
     public float autoForwardSpeed = 6f;
     public float acceleration = 20f;
     public float deceleration = 28f;
+
+    [Header("Environment Speed")]
+    [Tooltip("Multiplier kecepatan otomatis berdasarkan environment. Diatur oleh EnvironmentDifficultyController.")]
+    [SerializeField, Min(0.01f)]
+    private float environmentForwardSpeedMultiplier = 1f;
 
     [Header("Slow Motion")]
     [Range(0.01f, 1f)]
@@ -36,6 +40,14 @@ public class BoatMovement : MonoBehaviour
 
     public float CurrentSpeedMultiplier =>
         isSlowMotion ? slowMotionMultiplier : 1f;
+
+    public float CurrentAutoForwardSpeed =>
+        autoForwardSpeed * environmentForwardSpeedMultiplier;
+
+    public void SetEnvironmentForwardSpeedMultiplier(float multiplier)
+    {
+        environmentForwardSpeedMultiplier = Mathf.Max(0.01f, multiplier);
+    }
 
     private void Awake()
     {
@@ -126,7 +138,6 @@ public class BoatMovement : MonoBehaviour
             return;
 
         // Kapal memiliki orientasi induk sekitar Y = 90 derajat.
-        // Karena itu:
         // Local X = sumbu panjang kapal (roll/bank).
         // Local Z = sumbu samping kapal (pitch).
 
@@ -181,16 +192,17 @@ public class BoatMovement : MonoBehaviour
             ? Mathf.Clamp(slowMotionMultiplier, 0.01f, 1f)
             : 1f;
 
-        // Gerakan horizontal dan vertikal di bidang sungai.
-        // Sumbu dunia dipertahankan agar tetap mengikuti kanal.
+        // Hanya kecepatan otomatis ke depan yang dikalikan.
+        // Input W/S dan A/D tetap menggunakan nilai moveSpeed semula.
+        float adjustedAutoForwardSpeed =
+            autoForwardSpeed * environmentForwardSpeedMultiplier;
 
         Vector3 targetVelocity = new Vector3(
             inputDirection.x * moveSpeed,
             0f,
-            inputDirection.z * moveSpeed + autoForwardSpeed
+            inputDirection.z * moveSpeed + adjustedAutoForwardSpeed
         ) * speedMultiplier;
 
-        // Akselerasi X dan Z dihitung terpisah.
         float xRate = GetAxisRate(
             movementVelocity.x,
             targetVelocity.x
@@ -213,7 +225,6 @@ public class BoatMovement : MonoBehaviour
             zRate * speedMultiplier * Time.fixedDeltaTime
         );
 
-        // Knockback recovery.
         externalVelocity = Vector3.MoveTowards(
             externalVelocity,
             Vector3.zero,
@@ -239,6 +250,31 @@ public class BoatMovement : MonoBehaviour
             finalVelocity.z
         );
 #endif
+    }
+
+    // =====================================
+    // CHECKPOINT RESET
+    // =====================================
+
+    public void ResetMovementForCheckpoint()
+    {
+        inputDirection = Vector3.zero;
+        movementVelocity = Vector3.zero;
+        externalVelocity = Vector3.zero;
+        isSlowMotion = false;
+
+        if (rb != null)
+        {
+#if UNITY_6000_0_OR_NEWER
+            rb.linearVelocity = Vector3.zero;
+#else
+            rb.velocity = Vector3.zero;
+#endif
+            rb.angularVelocity = Vector3.zero;
+        }
+
+        if (visualTransform != null)
+            visualTransform.localRotation = initialVisualRotation;
     }
 
     // =====================================

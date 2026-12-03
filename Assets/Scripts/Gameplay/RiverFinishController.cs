@@ -13,6 +13,7 @@ public class RiverFinishController : MonoBehaviour
     [SerializeField] private BoatHealth boatHealth;
     [SerializeField] private RiverClarityUI claritySystem;
     [SerializeField] private EnvironmentLooper environmentLooper;
+    [SerializeField] private EnvironmentCheckpointManager checkpointManager;
 
     [Header("LOKASI FINISH")]
     [SerializeField] private string finalSegmentName = "EnvironmentSegment_03";
@@ -55,6 +56,7 @@ public class RiverFinishController : MonoBehaviour
 
     private bool isInitialized;
     private bool gameFinished;
+    private bool gameOverShown;
 
     public bool GameFinished => gameFinished;
     public float FinishZ => finishZ;
@@ -92,6 +94,9 @@ public class RiverFinishController : MonoBehaviour
 
         if (environmentLooper == null)
             environmentLooper = FindFirstObjectByType<EnvironmentLooper>();
+
+        if (checkpointManager == null)
+            checkpointManager = FindFirstObjectByType<EnvironmentCheckpointManager>();
 
         // Pastikan EnvironmentLooper tidak memindahkan ulang segment.
         // Ini dilakukan di Awake agar berlaku sebelum EnvironmentLooper.Start().
@@ -272,7 +277,7 @@ public class RiverFinishController : MonoBehaviour
         // Kondisi kalah pertama: HP kapal habis.
         if (boatHealth.CurrentHealth <= 0)
         {
-            ShowGameOver("HP kapal habis sebelum mencapai garis finish.");
+            HandleFailure("HP kapal habis sebelum mencapai garis finish.");
             return;
         }
 
@@ -281,7 +286,7 @@ public class RiverFinishController : MonoBehaviour
         // Kondisi kalah kedua: kejernihan sungai mencapai 0%.
         if (clarity <= 0f)
         {
-            ShowGameOver("Kejernihan sungai mencapai 0%. Sungai kembali tercemar.");
+            HandleFailure("Kejernihan sungai mencapai 0%. Sungai kembali tercemar.");
             return;
         }
 
@@ -334,6 +339,7 @@ public class RiverFinishController : MonoBehaviour
             return;
 
         gameFinished = true;
+        gameOverShown = false;
         StopBoat();
 
         if (gameOverPanel != null)
@@ -393,7 +399,26 @@ public class RiverFinishController : MonoBehaviour
 
     public void NotifyBoatHealthDepleted()
     {
-        ShowGameOver("HP kapal habis sebelum mencapai garis finish.");
+        HandleFailure("HP kapal habis sebelum mencapai garis finish.");
+    }
+
+    private void HandleFailure(string reason)
+    {
+        if (gameFinished)
+            return;
+
+        if (checkpointManager == null)
+            checkpointManager = FindFirstObjectByType<EnvironmentCheckpointManager>();
+
+        // Jika checkpoint tersedia, pemain respawn dan permainan berlanjut.
+        // Jika tidak tersedia, gunakan Game Over lama sebagai fallback.
+        if (checkpointManager != null &&
+            checkpointManager.TryRespawnFromFailure(reason))
+        {
+            return;
+        }
+
+        ShowGameOver(reason);
     }
 
     private void ShowGameOver(string reason)
@@ -402,6 +427,7 @@ public class RiverFinishController : MonoBehaviour
             return;
 
         gameFinished = true;
+        gameOverShown = true;
         StopBoat();
 
         if (finishPanel != null)
@@ -454,7 +480,92 @@ public class RiverFinishController : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Dipakai tombol Retry pada Game Over dan tombol Play Again pada Finish.
+    /// Game Over: kembali ke checkpoint terakhir.
+    /// Finish: mulai ulang scene dari Environment 01.
+    /// </summary>
     public void RestartGame()
+    {
+        if (gameOverShown && TryRetryFromCheckpoint())
+            return;
+
+        LoadSceneFromBeginning();
+    }
+
+    /// <summary>
+    /// Bisa dipasang langsung pada tombol Retry di Inspector.
+    /// Jika checkpoint belum tersedia, fallback ke awal scene.
+    /// </summary>
+    public void RetryFromCheckpoint()
+    {
+        if (TryRetryFromCheckpoint())
+            return;
+
+        LoadSceneFromBeginning();
+    }
+
+    private bool TryRetryFromCheckpoint()
+    {
+        if (checkpointManager == null)
+            checkpointManager = FindFirstObjectByType<EnvironmentCheckpointManager>();
+
+        if (checkpointManager == null || !checkpointManager.IsInitialized)
+        {
+            Debug.LogWarning(
+                "Retry checkpoint tidak tersedia. Scene akan dimulai ulang dari Environment 01."
+            );
+            return false;
+        }
+
+        // Lepas pause Game Over sebelum coroutine respawn berjalan.
+        Time.timeScale = 1f;
+
+        gameFinished = false;
+        gameOverShown = false;
+
+        if (gameOverPanel != null)
+            gameOverPanel.SetActive(false);
+
+        if (finishPanel != null)
+            finishPanel.SetActive(false);
+
+        // Perbarui progress ke posisi checkpoint, bukan posisi terjauh
+        // dari percobaan yang gagal.
+        furthestZ = Mathf.Max(startZ, checkpointManager.CheckpointPosition.z);
+
+        float totalDistance = Mathf.Max(0.01f, finishZ - startZ);
+        float progress = Mathf.Clamp01((furthestZ - startZ) / totalDistance);
+
+        UpdateJourneyUI(progress);
+
+        if (journeyStatusText != null)
+        {
+            journeyStatusText.text =
+                "MELANJUTKAN DARI CHECKPOINT " +
+                checkpointManager.CurrentEnvironmentNumber;
+        }
+
+        bool retryStarted = checkpointManager.RetryFromCheckpoint();
+
+        if (!retryStarted)
+        {
+            Debug.LogWarning(
+                "Retry checkpoint gagal dimulai. Scene akan dimulai ulang."
+            );
+            return false;
+        }
+
+        Debug.Log(
+            "RETRY CHECKPOINT | Environment " +
+            checkpointManager.CurrentEnvironmentNumber +
+            " | Posisi: " + checkpointManager.CheckpointPosition
+        );
+
+        return true;
+    }
+
+    private void LoadSceneFromBeginning()
     {
         CilaPaperUITheme.SkipStartMenuOnNextLoad();
         Time.timeScale = 1f;
