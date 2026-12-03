@@ -34,7 +34,7 @@ public class RiverClarityUI : MonoBehaviour
     [SerializeField] private string horizonColorProperty = "_HorizonColor";
     [SerializeField] private Color muddyHorizonColor = new Color32(30, 42, 34, 255);
     [SerializeField] private Color clearHorizonColor = new Color32(145, 210, 204, 255);
-    
+
     [Header("Pengaturan Kejernihan")]
     [SerializeField, Range(0f, 100f)] private float startingClarity = 50f;
     [SerializeField] private float correctIncrease = 10f;
@@ -49,6 +49,13 @@ public class RiverClarityUI : MonoBehaviour
     [SerializeField] private bool pauseGameOnEnd = true;
 
     public float CurrentClarity { get; private set; }
+
+    // Mengembalikan kejernihan ke nilai yang tersimpan pada checkpoint.
+    public void RestoreClarity(float value)
+    {
+        CurrentClarity = Mathf.Clamp(value, 0f, 100f);
+        UpdateUI();
+    }
 
     private readonly List<Material> runtimeWaterMaterials = new List<Material>();
     private bool gameEnded;

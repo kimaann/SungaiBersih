@@ -1,4 +1,3 @@
-
 using UnityEngine;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -8,6 +7,8 @@ public class MovingObstacle : MonoBehaviour
     [SerializeField] private Vector3 direction = Vector3.right;
     [SerializeField] private float speed = 2f;
     [SerializeField] private float travelDistance = 10f;
+
+    private float environmentSpeedMultiplier = 1f;
 
     private Rigidbody rb;
     private Vector3 initialLocalPosition;
@@ -44,6 +45,11 @@ public class MovingObstacle : MonoBehaviour
         ResetObstacle();
     }
 
+    public void SetEnvironmentSpeedMultiplier(float multiplier)
+    {
+        environmentSpeedMultiplier = Mathf.Max(0.01f, multiplier);
+    }
+
     public void ResetObstacle()
     {
         if (rb == null)
@@ -54,11 +60,14 @@ public class MovingObstacle : MonoBehaviour
 
         if (rb != null)
         {
+#if UNITY_6000_0_OR_NEWER
             if (!rb.isKinematic)
-            {
                 rb.linearVelocity = Vector3.zero;
-                rb.angularVelocity = Vector3.zero;
-            }
+#else
+            if (!rb.isKinematic)
+                rb.velocity = Vector3.zero;
+#endif
+            rb.angularVelocity = Vector3.zero;
             rb.useGravity = false;
             rb.isKinematic = true;
             rb.interpolation = RigidbodyInterpolation.Interpolate;
@@ -73,8 +82,12 @@ public class MovingObstacle : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float multiplier = boatMovement != null ? boatMovement.CurrentSpeedMultiplier : 1f;
-        elapsed += Time.fixedDeltaTime * multiplier;
+        float slowMotionMultiplier =
+            boatMovement != null ? boatMovement.CurrentSpeedMultiplier : 1f;
+
+        elapsed += Time.fixedDeltaTime *
+                   slowMotionMultiplier *
+                   environmentSpeedMultiplier;
 
         float distance = Mathf.PingPong(
             elapsed * speed,
@@ -82,6 +95,7 @@ public class MovingObstacle : MonoBehaviour
         );
 
         Vector3 localPos = initialLocalPosition + direction * distance;
+
         Vector3 worldPos = transform.parent != null
             ? transform.parent.TransformPoint(localPos)
             : localPos;

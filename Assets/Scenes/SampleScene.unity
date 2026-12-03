@@ -2941,6 +2941,7 @@ MonoBehaviour:
   autoForwardSpeed: 6
   acceleration: 20
   deceleration: 28
+  environmentForwardSpeedMultiplier: 1
   slowMotionMultiplier: 0.15
   knockbackRecovery: 8
   maxKnockbackSpeed: 9
@@ -16302,6 +16303,8 @@ GameObject:
   m_Component:
   - component: {fileID: 803145299}
   - component: {fileID: 803145298}
+  - component: {fileID: 803145300}
+  - component: {fileID: 803145301}
   m_Layer: 0
   m_Name: EnvironmentManager
   m_TagString: Untagged
@@ -16358,6 +16361,45 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &803145300
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803145297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 847822d8849f9624495ff7127cd74308, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnvironmentDifficultyController
+  environmentLooper: {fileID: 803145298}
+  boatMovement: {fileID: 120762815}
+  environment2BoatSpeedMultiplier: 2
+  environment3BoatSpeedMultiplier: 2.5
+  environment2RiverSpeedMultiplier: 1.7
+  environment3ObstacleSpeedMultiplier: 2.5
+--- !u!114 &803145301
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 803145297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b28738ca24a5d674c9b42974021ea4c0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EnvironmentCheckpointManager
+  environmentLooper: {fileID: 803145298}
+  boat: {fileID: 120762814}
+  boatMovement: {fileID: 120762815}
+  boatHealth: {fileID: 120762817}
+  claritySystem: {fileID: 1627359724}
+  checkpointActivationOffset: 1.5
+  checkpointSpawnOffset: 6
+  checkpointXOffset: 0
+  respawnDelay: 0.8
 --- !u!1001 &806285931
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -31546,6 +31588,7 @@ MonoBehaviour:
   boatHealth: {fileID: 120762817}
   claritySystem: {fileID: 1627359724}
   environmentLooper: {fileID: 803145298}
+  checkpointManager: {fileID: 0}
   finalSegmentName: EnvironmentSegment_03
   riverObjectName: River
   finishOffsetFromRiverEnd: 6

@@ -40,53 +40,53 @@ public class BoatTrashCollector : MonoBehaviour
         boatMovement = GetComponent<BoatMovement>();
     }
 
-    
-void OnTriggerEnter(Collider other)
-{
-    Debug.Log("TRIGGER TERDETEKSI: " + other.name);
 
-    if (isClassifying)
+    void OnTriggerEnter(Collider other)
     {
-        Debug.Log("Klasifikasi masih berlangsung.");
-        return;
-    }
+        Debug.Log("TRIGGER TERDETEKSI: " + other.name);
 
-    TrashItem trashItem =
-        other.GetComponentInParent<TrashItem>();
+        if (isClassifying)
+        {
+            Debug.Log("Klasifikasi masih berlangsung.");
+            return;
+        }
 
-    if (trashItem == null)
-    {
-        Debug.LogWarning(
-            "Collider terdeteksi, tetapi TrashItem tidak ditemukan: "
-            + other.name
+        TrashItem trashItem =
+            other.GetComponentInParent<TrashItem>();
+
+        if (trashItem == null)
+        {
+            Debug.LogWarning(
+                "Collider terdeteksi, tetapi TrashItem tidak ditemukan: "
+                + other.name
+            );
+            return;
+        }
+
+        CurrentTrashName = trashItem.TrashDisplayName;
+        CurrentTrashCategory = trashItem.Category;
+
+        isClassifying = true;
+
+        boatMovement.SetSlowMotion(true);
+
+        Destroy(trashItem.gameObject);
+
+        Debug.Log(
+            "Sampah diambil: " + CurrentTrashName +
+            " | Kategori: " + CurrentTrashCategory
         );
-        return;
+
+        RemainingTime = classificationDuration;
+
+        classificationRoutine =
+            StartCoroutine(ClassificationTimer());
+
+        OnTrashCollected?.Invoke(
+            CurrentTrashName,
+            CurrentTrashCategory
+        );
     }
-
-    CurrentTrashName = trashItem.TrashDisplayName;
-    CurrentTrashCategory = trashItem.Category;
-
-    isClassifying = true;
-
-    boatMovement.SetSlowMotion(true);
-
-    Destroy(trashItem.gameObject);
-
-    Debug.Log(
-        "Sampah diambil: " + CurrentTrashName +
-        " | Kategori: " + CurrentTrashCategory
-    );
-
-    RemainingTime = classificationDuration;
-
-    classificationRoutine =
-        StartCoroutine(ClassificationTimer());
-
-    OnTrashCollected?.Invoke(
-        CurrentTrashName,
-        CurrentTrashCategory
-    );
-}
 
 
     IEnumerator ClassificationTimer()
@@ -114,6 +114,24 @@ void OnTriggerEnter(Collider other)
         );
 
         FinishClassification();
+    }
+
+    // Membatalkan proses klasifikasi jika kapal harus respawn.
+    // Tidak mengirim penalti timeout karena pemain sedang dipindahkan ke checkpoint.
+    public void CancelClassificationForRespawn()
+    {
+        if (classificationRoutine != null)
+        {
+            StopCoroutine(classificationRoutine);
+            classificationRoutine = null;
+        }
+
+        isClassifying = false;
+        RemainingTime = 0f;
+        CurrentTrashName = string.Empty;
+
+        if (boatMovement != null)
+            boatMovement.SetSlowMotion(false);
     }
 
     // Dipanggil ketika player memilih salah satu kategori

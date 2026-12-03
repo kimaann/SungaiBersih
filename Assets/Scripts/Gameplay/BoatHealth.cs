@@ -26,6 +26,14 @@ public class BoatHealth : MonoBehaviour
     public int MaxHealth => maxHealth;
     public bool IsAlive => currentHealth > 0;
 
+    // Dipanggil oleh EnvironmentCheckpointManager ketika kapal respawn.
+    public void RestoreToMaxHealth()
+    {
+        currentHealth = maxHealth;
+        nextDamageTime = Time.time + damageCooldown;
+        UpdateHealthText();
+    }
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
