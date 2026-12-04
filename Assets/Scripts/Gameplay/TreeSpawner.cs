@@ -4,26 +4,28 @@ using UnityEngine;
 
 public class TreeSpawner : MonoBehaviour
 {
-    [Header("Prefab Pohon")]
+    [Header("GROUND GROUP")]
+    [SerializeField] private Transform groundGroup;
+
+    [Header("PREFAB POHON")]
     [SerializeField] private GameObject[] treePrefabs;
 
-    [Header("Jumlah Pohon")]
-    [SerializeField] private int spawnCount = 20;
+    [Header("JUMLAH POHON")]
+    [SerializeField] private int spawnCount = 100;
 
-    [Header("Area Spawn")]
-    [SerializeField] private Vector2 spawnAreaSize =
-        new Vector2(12f, 150f);
+    [Header("BATAS AREA")]
+    [SerializeField] private float edgePadding = 2f;
 
+    [Header("RAYCAST TANAH")]
     [SerializeField] private float raycastStartHeight = 30f;
     [SerializeField] private float groundOffset = 0.02f;
-
     [SerializeField] private LayerMask groundLayer = ~0;
 
-    [Header("Jarak Antar Pohon")]
+    [Header("JARAK ANTAR POHON")]
     [SerializeField] private float minDistance = 4f;
     [SerializeField] private int maxAttemptsPerTree = 40;
 
-    [Header("Variasi Pohon")]
+    [Header("VARIASI POHON")]
     [SerializeField] private Vector2 randomScale =
         new Vector2(0.85f, 1.15f);
 
@@ -32,6 +34,9 @@ public class TreeSpawner : MonoBehaviour
     private readonly List<Vector3> spawnedPositions =
         new List<Vector3>();
 
+    private Transform spawnedRoot;
+    private bool hasSpawned;
+
     private void Start()
     {
         SpawnTrees();
@@ -39,19 +44,93 @@ public class TreeSpawner : MonoBehaviour
 
     public void SpawnTrees()
     {
-        if (treePrefabs == null || treePrefabs.Length == 0)
+        if (hasSpawned)
+            return;
+
+        if (groundGroup == null)
         {
-            Debug.LogWarning("TreeSpawner: Prefab pohon belum diisi!");
+            Debug.LogError(
+                "TreeSpawner: Ground Group belum diisi!",
+                this
+            );
             return;
         }
 
-        spawnedPositions.Clear();
+        if (treePrefabs == null || treePrefabs.Length == 0)
+        {
+            Debug.LogWarning(
+                "TreeSpawner: Prefab pohon belum diisi!",
+                this
+            );
+            return;
+        }
+
+        Bounds groundBounds;
+
+        if (!TryGetGroundBounds(
+            groundGroup,
+            out groundBounds))
+        {
+            Debug.LogError(
+                "TreeSpawner: Ground tidak memiliki Renderer atau Collider!",
+                this
+            );
+            return;
+        }
+
+        Collider[] groundColliders =
+            groundGroup.GetComponentsInChildren<Collider>(true);
+
+        bool hasActiveCollider = false;
+
+        foreach (Collider col in groundColliders)
+        {
+            if (col != null &&
+                col.enabled &&
+                col.gameObject.activeInHierarchy)
+            {
+                hasActiveCollider = true;
+                break;
+            }
+        }
+
+        if (!hasActiveCollider)
+        {
+            Debug.LogError(
+                "TreeSpawner: Ground belum memiliki Collider aktif. " +
+                "Tambahkan MeshCollider pada LPW Ground jika diperlukan.",
+                this
+            );
+            return;
+        }
+
+        float minX = groundBounds.min.x + edgePadding;
+        float maxX = groundBounds.max.x - edgePadding;
+
+        float minZ = groundBounds.min.z + edgePadding;
+        float maxZ = groundBounds.max.z - edgePadding;
+
+        if (minX >= maxX || minZ >= maxZ)
+        {
+            Debug.LogError(
+                "TreeSpawner: Area ground terlalu kecil!",
+                this
+            );
+            return;
+        }
+
         Physics.SyncTransforms();
+
+        EnsureSpawnedRoot();
+        ClearSpawnedTrees();
+
+        spawnedPositions.Clear();
 
         int spawnedCount = 0;
         int attempts = 0;
 
-        int maxAttempts = spawnCount * maxAttemptsPerTree;
+        int maxAttempts =
+            spawnCount * maxAttemptsPerTree;
 
         while (spawnedCount < spawnCount &&
                attempts < maxAttempts)
@@ -65,32 +144,19 @@ public class TreeSpawner : MonoBehaviour
             if (prefab == null)
                 continue;
 
-            Vector3 rayOrigin = new Vector3(
-                transform.position.x +
-                Random.Range(-spawnAreaSize.x / 2f,
-                              spawnAreaSize.x / 2f),
+            float randomX = Random.Range(minX, maxX);
+            float randomZ = Random.Range(minZ, maxZ);
 
-                transform.position.y + raycastStartHeight,
+            RaycastHit hit;
 
-                transform.position.z +
-                Random.Range(-spawnAreaSize.y / 2f,
-                              spawnAreaSize.y / 2f)
-            );
-
-            if (!Physics.Raycast(
-                rayOrigin,
-                Vector3.down,
-                out RaycastHit hit,
-                raycastStartHeight * 2f,
-                groundLayer,
-                QueryTriggerInteraction.Ignore))
+            if (!TryGetGroundPoint(
+                randomX,
+                randomZ,
+                groundBounds,
+                out hit))
             {
                 continue;
             }
-
-            if (Vector3.Angle(hit.normal, Vector3.up) >
-                maxSlopeAngle)
-                continue;
 
             Vector3 position =
                 hit.point + hit.normal * groundOffset;
@@ -99,13 +165,10 @@ public class TreeSpawner : MonoBehaviour
 
             foreach (Vector3 existing in spawnedPositions)
             {
-                Vector2 currentXZ =
-                    new Vector2(position.x, position.z);
+                float distanceSquared =
+                    (position - existing).sqrMagnitude;
 
-                Vector2 existingXZ =
-                    new Vector2(existing.x, existing.z);
-
-                if ((currentXZ - existingXZ).sqrMagnitude <
+                if (distanceSquared <
                     minDistance * minDistance)
                 {
                     tooClose = true;
@@ -126,7 +189,7 @@ public class TreeSpawner : MonoBehaviour
                 prefab,
                 position,
                 rotation,
-                transform
+                spawnedRoot
             );
 
             float scale = Random.Range(
@@ -136,12 +199,172 @@ public class TreeSpawner : MonoBehaviour
 
             tree.transform.localScale *= scale;
 
+            tree.name = prefab.name + "_Spawned";
+
             spawnedPositions.Add(position);
             spawnedCount++;
         }
 
+        hasSpawned = true;
+
         Debug.Log(
-            $"Berhasil spawn {spawnedCount} dari {spawnCount} pohon."
+            "TreeSpawner: Berhasil membuat " +
+            spawnedCount + " dari " +
+            spawnCount + " pohon di " +
+            groundGroup.name,
+            this
         );
+    }
+
+    private bool TryGetGroundBounds(
+        Transform group,
+        out Bounds bounds
+    )
+    {
+        bounds = new Bounds();
+
+        bool found = false;
+
+        Renderer[] renderers =
+            group.GetComponentsInChildren<Renderer>(true);
+
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer == null)
+                continue;
+
+            if (!found)
+            {
+                bounds = renderer.bounds;
+                found = true;
+            }
+            else
+            {
+                bounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        Collider[] colliders =
+            group.GetComponentsInChildren<Collider>(true);
+
+        foreach (Collider col in colliders)
+        {
+            if (col == null)
+                continue;
+
+            if (!found)
+            {
+                bounds = col.bounds;
+                found = true;
+            }
+            else
+            {
+                bounds.Encapsulate(col.bounds);
+            }
+        }
+
+        return found;
+    }
+
+    private bool TryGetGroundPoint(
+        float x,
+        float z,
+        Bounds groundBounds,
+        out RaycastHit bestHit
+    )
+    {
+        bestHit = new RaycastHit();
+
+        Vector3 rayOrigin = new Vector3(
+            x,
+            groundBounds.max.y + raycastStartHeight,
+            z
+        );
+
+        float rayDistance =
+            raycastStartHeight * 2f +
+            groundBounds.size.y + 1f;
+
+        RaycastHit[] hits = Physics.RaycastAll(
+            rayOrigin,
+            Vector3.down,
+            rayDistance,
+            groundLayer,
+            QueryTriggerInteraction.Ignore
+        );
+
+        float nearestDistance = float.MaxValue;
+        bool found = false;
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null)
+                continue;
+
+            Transform hitTransform =
+                hit.collider.transform;
+
+            bool belongsToGround =
+                hitTransform == groundGroup ||
+                hitTransform.IsChildOf(groundGroup);
+
+            if (!belongsToGround)
+                continue;
+
+            float slopeAngle = Vector3.Angle(
+                hit.normal,
+                Vector3.up
+            );
+
+            if (slopeAngle > maxSlopeAngle)
+                continue;
+
+            if (hit.distance < nearestDistance)
+            {
+                nearestDistance = hit.distance;
+                bestHit = hit;
+                found = true;
+            }
+        }
+
+        return found;
+    }
+
+    private void EnsureSpawnedRoot()
+    {
+        if (spawnedRoot != null)
+            return;
+
+        Transform existing =
+            transform.Find("SpawnedTreesRuntime");
+
+        if (existing != null)
+        {
+            spawnedRoot = existing;
+            return;
+        }
+
+        GameObject root =
+            new GameObject("SpawnedTreesRuntime");
+
+        spawnedRoot = root.transform;
+
+        spawnedRoot.SetParent(transform, false);
+
+        spawnedRoot.localPosition = Vector3.zero;
+        spawnedRoot.localRotation = Quaternion.identity;
+        spawnedRoot.localScale = Vector3.one;
+    }
+
+    private void ClearSpawnedTrees()
+    {
+        for (int i = spawnedRoot.childCount - 1;
+             i >= 0;
+             i--)
+        {
+            Destroy(
+                spawnedRoot.GetChild(i).gameObject
+            );
+        }
     }
 }
