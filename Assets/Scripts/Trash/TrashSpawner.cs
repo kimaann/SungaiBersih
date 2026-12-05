@@ -13,19 +13,121 @@ public class TrashSpawner : MonoBehaviour
     [SerializeField] private Vector2 spawnAreaSize =
         new Vector2(16f, 180f);
 
-    [SerializeField] private float spawnHeight = 0.07f;
+    [Tooltip("Offset dari permukaan River. Gunakan 0 untuk tepat di permukaan air.")]
+    [SerializeField] private float spawnHeight = 0f;
+
+    [Tooltip("Isi jika nama objek air bukan 'River'. Jika kosong, script mencari child 'River' pada parent segment.")]
+    [SerializeField] private Transform riverSurface;
 
     [Header("Jarak Antar Sampah")]
     [SerializeField] private float minDistance = 3f;
-
     [SerializeField] private int maxAttemptsPerTrash = 30;
 
     private readonly List<Vector3> spawnedPositions =
         new List<Vector3>();
 
+    private float cachedWaterY;
+    private bool hasWaterSurface;
+
     private void Start()
     {
+        ResolveRiverSurface();
         SpawnTrash();
+    }
+
+    private void ResolveRiverSurface()
+    {
+        if (riverSurface == null && transform.parent != null)
+        {
+            // Dalam scene, River dan TrashSpawner merupakan child
+            // dari EnvironmentSegment yang sama.
+            riverSurface = transform.parent.Find("River");
+        }
+
+        if (riverSurface == null)
+        {
+            Debug.LogWarning(
+                "TrashSpawner: Objek River tidak ditemukan. " +
+                "Spawn memakai posisi Y TrashSpawner sebagai fallback.",
+                this
+            );
+
+            cachedWaterY = transform.position.y;
+            hasWaterSurface = false;
+            return;
+        }
+
+        Renderer[] renderers =
+            riverSurface.GetComponentsInChildren<Renderer>(true);
+
+        bool foundRenderer = false;
+        Bounds waterBounds = new Bounds();
+
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer == null || !renderer.enabled)
+                continue;
+
+            if (!foundRenderer)
+            {
+                waterBounds = renderer.bounds;
+                foundRenderer = true;
+            }
+            else
+            {
+                waterBounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        if (foundRenderer)
+        {
+            // River pada scene menggunakan permukaan plane.
+            // max.y adalah sisi atas permukaan air.
+            cachedWaterY = waterBounds.max.y;
+            hasWaterSurface = true;
+        }
+        else
+        {
+            Collider[] colliders =
+                riverSurface.GetComponentsInChildren<Collider>(true);
+
+            bool foundCollider = false;
+            Bounds colliderBounds = new Bounds();
+
+            foreach (Collider col in colliders)
+            {
+                if (col == null || !col.enabled)
+                    continue;
+
+                if (!foundCollider)
+                {
+                    colliderBounds = col.bounds;
+                    foundCollider = true;
+                }
+                else
+                {
+                    colliderBounds.Encapsulate(col.bounds);
+                }
+            }
+
+            if (foundCollider)
+            {
+                cachedWaterY = colliderBounds.max.y;
+                hasWaterSurface = true;
+            }
+            else
+            {
+                cachedWaterY = riverSurface.position.y;
+                hasWaterSurface = true;
+            }
+        }
+
+        Debug.Log(
+            "TrashSpawner: Permukaan River '" + riverSurface.name +
+            "' terdeteksi pada Y=" + cachedWaterY.ToString("F3") +
+            ". Offset sampah=" + spawnHeight.ToString("F3"),
+            this
+        );
     }
 
     public void SpawnTrash()
@@ -33,23 +135,25 @@ public class TrashSpawner : MonoBehaviour
         if (trashPrefabs == null || trashPrefabs.Length == 0)
         {
             Debug.LogWarning(
-                "TrashSpawner: Belum ada prefab sampah!"
+                "TrashSpawner: Belum ada prefab sampah!",
+                this
             );
             return;
         }
 
+        if (!hasWaterSurface)
+            ResolveRiverSurface();
+
         spawnedPositions.Clear();
-        // Pastikan collider batu dari NaturalRiverObstacles sudah tersinkron di PhysX sebelum cek tumpang tindih.
         Physics.SyncTransforms();
 
         int spawnedCount = 0;
         int attempts = 0;
+        int maxAttempts = spawnCount * maxAttemptsPerTrash;
 
-        int maxAttempts =
-            spawnCount * maxAttemptsPerTrash;
+        float targetWaterY = cachedWaterY + spawnHeight;
 
-        while (spawnedCount < spawnCount &&
-               attempts < maxAttempts)
+        while (spawnedCount < spawnCount && attempts < maxAttempts)
         {
             attempts++;
 
@@ -61,16 +165,12 @@ public class TrashSpawner : MonoBehaviour
                 continue;
 
             Vector3 randomPosition = new Vector3(
-                transform.position.x +
-                Random.Range(
+                transform.position.x + Random.Range(
                     -spawnAreaSize.x / 2f,
                     spawnAreaSize.x / 2f
                 ),
-
-                spawnHeight,
-
-                transform.position.z +
-                Random.Range(
+                targetWaterY,
+                transform.position.z + Random.Range(
                     -spawnAreaSize.y / 2f,
                     spawnAreaSize.y / 2f
                 )
@@ -78,8 +178,7 @@ public class TrashSpawner : MonoBehaviour
 
             bool tooClose = false;
 
-            foreach (Vector3 existingPosition
-                     in spawnedPositions)
+            foreach (Vector3 existingPosition in spawnedPositions)
             {
                 Vector2 currentXZ = new Vector2(
                     randomPosition.x,
@@ -102,37 +201,82 @@ public class TrashSpawner : MonoBehaviour
             if (tooClose || IsBlockedByObstacle(randomPosition))
                 continue;
 
-            Quaternion randomRotation =
-                Quaternion.Euler(
-                    0f,
-                    Random.Range(0f, 360f),
-                    0f
-                );
+            Quaternion randomRotation = Quaternion.Euler(
+                0f,
+                Random.Range(0f, 360f),
+                0f
+            );
 
-            Instantiate(
+            TrashItem instance = Instantiate(
                 prefab,
                 randomPosition,
                 randomRotation,
                 transform
             );
 
-            spawnedPositions.Add(randomPosition);
+            // Prefab bisa memiliki pivot yang tidak berada di tengah mesh.
+            // Sejajarkan pusat visual mesh dengan permukaan air agar
+            // model tidak muncul melayang karena offset pivot prefab.
+            AlignVisualCenterToWater(instance.gameObject, targetWaterY);
+
+            spawnedPositions.Add(instance.transform.position);
             spawnedCount++;
         }
 
+        Physics.SyncTransforms();
+
         Debug.Log(
-            $"Berhasil spawn {spawnedCount} dari {spawnCount} sampah."
+            "TrashSpawner: Berhasil spawn " + spawnedCount +
+            " dari " + spawnCount + " sampah. Target permukaan air Y=" +
+            targetWaterY.ToString("F3"),
+            this
         );
+    }
+
+    private void AlignVisualCenterToWater(
+        GameObject trashObject,
+        float targetWaterY
+    )
+    {
+        Renderer[] renderers =
+            trashObject.GetComponentsInChildren<Renderer>(true);
+
+        bool foundRenderer = false;
+        Bounds visualBounds = new Bounds();
+
+        foreach (Renderer renderer in renderers)
+        {
+            if (renderer == null || !renderer.enabled)
+                continue;
+
+            if (!foundRenderer)
+            {
+                visualBounds = renderer.bounds;
+                foundRenderer = true;
+            }
+            else
+            {
+                visualBounds.Encapsulate(renderer.bounds);
+            }
+        }
+
+        if (!foundRenderer)
+            return;
+
+        float correctionY = targetWaterY - visualBounds.center.y;
+        trashObject.transform.position += Vector3.up * correctionY;
     }
 
     private static bool IsBlockedByObstacle(Vector3 position)
     {
         Collider[] hits = Physics.OverlapSphere(position, 1.4f);
+
         for (int i = 0; i < hits.Length; i++)
         {
-            if (hits[i].CompareTag("Obstacle"))
+            if (hits[i] != null && hits[i].CompareTag("Obstacle"))
                 return true;
         }
+
         return false;
     }
 }

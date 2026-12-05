@@ -422,7 +422,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 30.199999, y: -0.90000004, z: -0.24000075}
-  m_LocalScale: {x: 3, y: 1, z: 22}
+  m_LocalScale: {x: 4, y: 1, z: 22}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 394918632}
@@ -730,11 +730,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40
+      value: 43.3
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -2.03
+      value: -1.23
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.z
@@ -871,6 +871,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: LPW_Ground_A1_100x100_01 (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 5443065989657444798, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.6
@@ -881,7 +885,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -40
+      value: -43
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.y
@@ -2101,27 +2105,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TreeSpawner
   groundGroup: {fileID: 602481500}
+  isLeftSide: 1
+  bankColliderToExclude: {fileID: 0}
+  bankExclusionPadding: 1.25
   treePrefabs:
   - {fileID: 8758888183437167707, guid: 2caeb99d3229fee4aa4f3bc8c1c8fc07, type: 3}
   - {fileID: 6759448882052246062, guid: 9787e9e0fbeb87a45beb0d9d4e03edca, type: 3}
   - {fileID: 2035405497521452412, guid: d76f8cf6d6d23834d97c23574821f38e, type: 3}
-  - {fileID: 4241147409563934762, guid: 4b4ea87231b37c148abee861d3c0001e, type: 3}
-  - {fileID: 6684772291651960628, guid: 2510962d06f613b43a444e7178ccd6ec, type: 3}
-  - {fileID: 137650, guid: 826b6a0b570e8460990010fa615b5a2a, type: 3}
-  - {fileID: 188006, guid: c6b7fb383a3534b039692b5485b6e739, type: 3}
-  - {fileID: 191266, guid: c44bd9bdc114d4a60932c0087d9d1732, type: 3}
   - {fileID: 192044, guid: 19682540d8a014522a319b1cf788aee2, type: 3}
   spawnCount: 150
-  edgePadding: 2
+  riverSidePadding: 5
+  outerEdgePadding: 2
+  endPadding: 2
   raycastStartHeight: 30
+  raycastDistance: 300
   groundOffset: 0.02
-  groundLayer:
-    serializedVersion: 2
-    m_Bits: 4294967295
+  maxSlopeAngle: 35
   minDistance: 4
   maxAttemptsPerTree: 40
   randomScale: {x: 0.85, y: 1.15}
-  maxSlopeAngle: 35
+  randomSeed: 0
 --- !u!4 &403451684
 Transform:
   m_ObjectHideFlags: 0
@@ -2901,6 +2904,67 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1692485948}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &623008008
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 623008009}
+  - component: {fileID: 623008010}
+  m_Layer: 0
+  m_Name: VillageTree_Environment
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &623008009
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 623008008}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 928012032}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &623008010
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 623008008}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ad594b86b252ad48adb292a170eacde, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::VillageTreeSpawner
+  villageRoot: {fileID: 0}
+  leftLand: {fileID: 1133145731}
+  rightLand: {fileID: 2090546894}
+  treePrefabSource: {fileID: 627623705}
+  treesPerHouse: 2
+  distanceFromHouse: {x: 3, y: 7}
+  keepAwayFromOtherHouses: 2
+  riverSidePadding: 4
+  outerEdgePadding: 2
+  endPadding: 2
+  minDistanceBetweenTrees: 5
+  randomScale: {x: 0.8, y: 1.1}
+  groundOffset: 0.03
+  randomSeed: 2026
+  maxAttemptsPerTree: 50
+  rayStartHeight: 50
+  rayDistance: 200
 --- !u!1 &627623704
 GameObject:
   m_ObjectHideFlags: 0
@@ -2931,27 +2995,26 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TreeSpawner
   groundGroup: {fileID: 307078957}
+  isLeftSide: 1
+  bankColliderToExclude: {fileID: 0}
+  bankExclusionPadding: 1.25
   treePrefabs:
   - {fileID: 8758888183437167707, guid: 2caeb99d3229fee4aa4f3bc8c1c8fc07, type: 3}
   - {fileID: 6759448882052246062, guid: 9787e9e0fbeb87a45beb0d9d4e03edca, type: 3}
   - {fileID: 2035405497521452412, guid: d76f8cf6d6d23834d97c23574821f38e, type: 3}
-  - {fileID: 4241147409563934762, guid: 4b4ea87231b37c148abee861d3c0001e, type: 3}
-  - {fileID: 6684772291651960628, guid: 2510962d06f613b43a444e7178ccd6ec, type: 3}
-  - {fileID: 137650, guid: 826b6a0b570e8460990010fa615b5a2a, type: 3}
-  - {fileID: 188006, guid: c6b7fb383a3534b039692b5485b6e739, type: 3}
-  - {fileID: 191266, guid: c44bd9bdc114d4a60932c0087d9d1732, type: 3}
   - {fileID: 192044, guid: 19682540d8a014522a319b1cf788aee2, type: 3}
   spawnCount: 150
-  edgePadding: 2
+  riverSidePadding: 5
+  outerEdgePadding: 2
+  endPadding: 2
   raycastStartHeight: 30
+  raycastDistance: 300
   groundOffset: 0.02
-  groundLayer:
-    serializedVersion: 2
-    m_Bits: 4294967295
+  maxSlopeAngle: 35
   minDistance: 4
   maxAttemptsPerTree: 40
   randomScale: {x: 0.85, y: 1}
-  maxSlopeAngle: 35
+  randomSeed: 0
 --- !u!4 &627623706
 Transform:
   m_ObjectHideFlags: 0
@@ -2977,6 +3040,7 @@ GameObject:
   m_Component:
   - component: {fileID: 631502563}
   - component: {fileID: 631502564}
+  - component: {fileID: 631502565}
   m_Layer: 0
   m_Name: CityEnvironment
   m_TagString: Untagged
@@ -3011,21 +3075,47 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20e3cc3e245fc61499bc429d3d06152f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CitySpawner
-  leftGround: {fileID: 835280759}
-  rightGround: {fileID: 901065802}
+  leftGround: {fileID: 2096065724}
+  rightGround: {fileID: 1140189656}
   resourcesFolder: CityBuildings
-  buildingsPerSide: 8
-  riverPadding: 9
-  outerEdgePadding: 4
+  buildingsPerSide: 10
+  buildingEdgePadding: 2
   endPadding: 8
-  rayStartHeight: 100
-  rayDistance: 300
-  bottomClearance: 0.08
+  roadCenterOffsetToRiver: 7
+  roadPrefabWidth: 20
+  roadWidthScale: 0.5
+  sidewalkWidth: 3
+  buildingRoadClearance: 1.5
+  bottomClearance: 0.03
   randomScale: {x: 0.9, y: 1.1}
   rotationVariation: 8
   leftFacingYaw: 90
   rightFacingYaw: 270
   randomSeed: 2026
+--- !u!114 &631502565
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 631502562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1af7104221f818f42b32fbb748cf1c34, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CityRoadSpawner
+  leftLand: {fileID: 2096065724}
+  rightLand: {fileID: 1140189656}
+  roadPrefabPath: CityRoads/Road Lane_01
+  sidewalkPrefabPath: CityRoads/Road Sidewalk
+  roadWidthScale: 0.5
+  roadCenterOffsetToRiver: 7
+  spawnOuterSidewalk: 1
+  roadSurfaceOffset: 0.12
+  sidewalkSurfaceOffset: 0.12
+  roadTileLength: 20
+  sidewalkTileLength: 10
+  sidewalkWidth: 3
 --- !u!1 &643732653
 GameObject:
   m_ObjectHideFlags: 0
@@ -3892,7 +3982,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &835280759
 Transform:
   m_ObjectHideFlags: 0
@@ -4204,7 +4294,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &901065802
 Transform:
   m_ObjectHideFlags: 0
@@ -4380,7 +4470,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.6
+      value: 0.613
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.z
@@ -4388,7 +4478,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 43
+      value: 42.3
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.y
@@ -4474,6 +4564,7 @@ Transform:
   - {fileID: 2090546894}
   - {fileID: 1889308713}
   - {fileID: 1189035166}
+  - {fileID: 623008009}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &935528779
@@ -4673,7 +4764,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &995455693
 Transform:
   m_ObjectHideFlags: 0
@@ -4973,6 +5064,7 @@ MonoBehaviour:
   spawnCount: 15
   spawnAreaSize: {x: 16, y: 180}
   spawnHeight: 0.07
+  riverSurface: {fileID: 0}
   minDistance: 7
   maxAttemptsPerTrash: 30
 --- !u!1001 &1072801154
@@ -4987,6 +5079,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: LPW_Ground_A1_100x100_01
       objectReference: {fileID: 0}
+    - target: {fileID: 5443065989657444798, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.6
@@ -4997,7 +5093,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -40
+      value: -42
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.y
@@ -5263,8 +5359,8 @@ Transform:
   m_GameObject: {fileID: 1133145730}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -26, y: -0.1, z: 0.46}
-  m_LocalScale: {x: 3, y: 1, z: 22}
+  m_LocalPosition: {x: -42, y: -0.1, z: 0.46}
+  m_LocalScale: {x: 5.8, y: 1, z: 22.3}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 928012032}
@@ -5478,8 +5574,8 @@ Transform:
   m_GameObject: {fileID: 1140189655}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 28, y: -0.90000004, z: -0.24000075}
-  m_LocalScale: {x: 3, y: 1, z: 22}
+  m_LocalPosition: {x: 43, y: -0.90000004, z: -0.24000075}
+  m_LocalScale: {x: 6, y: 1, z: 22.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1547087076}
@@ -5883,9 +5979,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8360fd6c68288940a9913154a399833, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::VillageSpawner
-  leftGround: {fileID: 1892159820}
-  rightGround: {fileID: 995455693}
-  housesPerSide: 12
+  leftGround: {fileID: 1133145731}
+  rightGround: {fileID: 2090546894}
+  housesPerSide: 20
   riverPadding: 8
   outerEdgePadding: 4
   endPadding: 5
@@ -6443,6 +6539,7 @@ MonoBehaviour:
   spawnCount: 15
   spawnAreaSize: {x: 16, y: 180}
   spawnHeight: 0.07
+  riverSurface: {fileID: 0}
   minDistance: 7
   maxAttemptsPerTrash: 30
 --- !u!4 &1412573301
@@ -7997,6 +8094,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: LPW_Ground_A1_100x100_01 (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 5443065989657444798, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.6
@@ -8394,7 +8495,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.x
-      value: 0.59999996
+      value: 0.62
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.z
@@ -8402,11 +8503,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 40
+      value: 43.3
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.y
-      value: -1.96
+      value: -1
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.z
@@ -8647,6 +8748,7 @@ MonoBehaviour:
   spawnCount: 15
   spawnAreaSize: {x: 16, y: 180}
   spawnHeight: 0.07
+  riverSurface: {fileID: 0}
   minDistance: 7
   maxAttemptsPerTrash: 30
 --- !u!1 &1892159819
@@ -8664,7 +8766,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1892159820
 Transform:
   m_ObjectHideFlags: 0
@@ -8695,6 +8797,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: LPW_Ground_A1_100x100_01 (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 5443065989657444798, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.59999996
@@ -8705,7 +8811,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -40
+      value: -43.2
       objectReference: {fileID: 0}
     - target: {fileID: 5443065989657615774, guid: e4b7ee855e6fe0640ae15f3068cf68d7, type: 3}
       propertyPath: m_LocalPosition.y
@@ -8936,8 +9042,8 @@ Transform:
   m_GameObject: {fileID: 2090546893}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 30.199999, y: -0.90000004, z: -0.24000075}
-  m_LocalScale: {x: 3, y: 1, z: 22}
+  m_LocalPosition: {x: 43.6, y: -0.90000004, z: -0.24000075}
+  m_LocalScale: {x: 6.2, y: 1, z: 22.1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 928012032}
@@ -9049,8 +9155,8 @@ Transform:
   m_GameObject: {fileID: 2096065723}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -26, y: -0.1, z: 0.46}
-  m_LocalScale: {x: 3, y: 1, z: 22}
+  m_LocalPosition: {x: -43, y: -0.1, z: 0.46}
+  m_LocalScale: {x: 6, y: 1, z: 22.3}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1547087076}
