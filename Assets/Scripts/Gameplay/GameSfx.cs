@@ -1,9 +1,11 @@
 using UnityEngine;
 
+// Manajer SFX statis: load 9 audio Kenney dari Resources/Audio dan simpan toggle di PlayerPrefs.
 public static class GameSfx
 {
     private const string SoundPrefKey = "SB_SoundEnabled";
 
+    // Urutan enum harus cocok dengan urutan array Resources.Load di EnsureReady().
     private enum ClipId { Click, Pick, Good, Bad, Win, Lose, Star, HitRock, HitWood }
 
     private static AudioSource source;
@@ -56,6 +58,7 @@ public static class GameSfx
             };
         }
 
+        // DontDestroyOnLoad agar suara klik tombol RETRY/MENU tidak terpotong saat LoadScene.
         if (source == null)
         {
             GameObject host = new GameObject("GameSfx_AudioHost");

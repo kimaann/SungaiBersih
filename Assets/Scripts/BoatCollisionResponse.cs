@@ -13,8 +13,8 @@ public class BoatCollisionResponse : MonoBehaviour
     [Header("Wood Physics")]
     [SerializeField] private float logImpulse = 9f;
     [SerializeField] private float logTorque = 14f;
-    [SerializeField] private float logSpin = 4f;
-    [SerializeField] private float logRiverCurrentSpeed = 1.8f;
+    [SerializeField] private float logPushDuration = 0.35f;
+    [SerializeField] private float logRiverCurrentSpeed = 1.4f;
 
     [Header("Collision Settings")]
     [SerializeField] private float responseCooldown = 0.35f;
@@ -27,8 +27,8 @@ public class BoatCollisionResponse : MonoBehaviour
     private CameraFollow cameraFollow;
     private Collider[] boatColliders;
 
-    private readonly List<(MovingObstacle mover, Collider col, Rigidbody rb)> ignoredLogs =
-        new List<(MovingObstacle, Collider, Rigidbody)>();
+    private readonly List<(MovingObstacle mover, Collider col, Rigidbody rb, float driftStartTime)> ignoredLogs =
+        new List<(MovingObstacle, Collider, Rigidbody, float)>();
 
     private float nextResponseTime;
     private float nextStaySlideTime;
@@ -67,10 +67,11 @@ public class BoatCollisionResponse : MonoBehaviour
                 continue;
             }
 
-            if (entry.rb != null && !entry.rb.isKinematic)
+            // Tunggu sebentar hingga kayu lepas dari dorongan haluan kapal, baru terbawa arus sungai (-Z).
+            if (entry.rb != null && !entry.rb.isKinematic && Time.time >= entry.driftStartTime)
             {
                 Vector3 vel = entry.rb.linearVelocity;
-                float targetZ = logRiverCurrentSpeed * speedMult;
+                float targetZ = -logRiverCurrentSpeed * speedMult;
                 vel.z = Mathf.Lerp(vel.z, targetZ, 2.2f * Time.fixedDeltaTime);
                 vel.x = Mathf.Lerp(vel.x, 0f, 1.8f * Time.fixedDeltaTime);
                 vel.y = 0f;
@@ -176,16 +177,16 @@ public class BoatCollisionResponse : MonoBehaviour
         logRb.angularVelocity = Vector3.zero;
         logRb.maxAngularVelocity = 8f;
 
-        // Dorongan tumbukan alami: tersibak diagonal ke samping + ke depan ikut momentum kapal
+        // Fase 1: ikut terdorong haluan kapal sedikit ke depan + samping, lalu fase 2 terbawa arus (-Z)
         float sideOffset = logRb.worldCenterOfMass.x - boatRb.worldCenterOfMass.x;
         float pushSide = Mathf.Abs(sideOffset) > 0.08f
             ? Mathf.Sign(sideOffset)
             : (logRb.worldCenterOfMass.x >= 0f ? 1f : -1f);
 
-        Vector3 logDirection = new Vector3(pushSide * 0.9f, 0f, 0.8f).normalized;
+        Vector3 logDirection = new Vector3(pushSide * 1.15f, 0f, 0.55f).normalized;
 
         logRb.AddForce(
-            logDirection * (logImpulse * 0.8f),
+            logDirection * (logImpulse * 0.65f),
             ForceMode.Impulse
         );
 
@@ -231,7 +232,7 @@ public class BoatCollisionResponse : MonoBehaviour
             return;
 
         SetIgnoreWithBoat(logCollider, true);
-        ignoredLogs.Add((mover, logCollider, logRb));
+        ignoredLogs.Add((mover, logCollider, logRb, Time.time + logPushDuration));
     }
 
     private void SetIgnoreWithBoat(Collider obstacleCol, bool ignore)
