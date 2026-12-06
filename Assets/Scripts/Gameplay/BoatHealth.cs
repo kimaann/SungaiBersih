@@ -1,6 +1,8 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+// Mengelola HP kapal, cooldown kebal tabrakan, warna teks HP kritis, dan reset HP saat respawn checkpoint.
+// ExecutionOrder -10 agar BoatHealth memproses damage sebelum BoatCollisionResponse memicu SFX/shake.
 [DefaultExecutionOrder(-10)]
 [RequireComponent(typeof(Rigidbody))]
 public class BoatHealth : MonoBehaviour
@@ -16,9 +18,6 @@ public class BoatHealth : MonoBehaviour
     [Header("Game Flow")]
     [SerializeField] private RiverFinishController finishController;
 
-    private Rigidbody rb;
-    private BoatMovement boatMovement;
-
     private int currentHealth;
     private float nextDamageTime;
 
@@ -28,7 +27,23 @@ public class BoatHealth : MonoBehaviour
     public bool IsAlive => currentHealth > 0;
     public float LastDamageTime { get; private set; } = -999f;
 
-    // Dipanggil oleh EnvironmentCheckpointManager ketika kapal respawn.
+    private void Awake()
+    {
+        maxHealth = Mathf.Max(1, maxHealth);
+        damagePerHit = Mathf.Max(1, damagePerHit);
+        damageCooldown = Mathf.Max(0f, damageCooldown);
+
+        currentHealth = maxHealth;
+        UpdateHealthText();
+    }
+
+    private void Start()
+    {
+        if (finishController == null)
+            finishController = FindFirstObjectByType<RiverFinishController>();
+    }
+
+    // Dipanggil oleh EnvironmentCheckpointManager ketika kapal respawn di checkpoint.
     public void RestoreToMaxHealth()
     {
         currentHealth = maxHealth;
@@ -36,100 +51,31 @@ public class BoatHealth : MonoBehaviour
         UpdateHealthText();
     }
 
-    private void Awake()
-    {
-        rb = GetComponent<Rigidbody>();
-        boatMovement = GetComponent<BoatMovement>();
-
-        if (finishController == null)
-            finishController = FindFirstObjectByType<RiverFinishController>();
-
-        maxHealth = Mathf.Max(1, maxHealth);
-        damagePerHit = Mathf.Max(1, damagePerHit);
-        damageCooldown = Mathf.Max(0f, damageCooldown);
-
-        currentHealth = maxHealth;
-
-        UpdateHealthText();
-    }
-
-    private void Start()
-    {
-        // Fallback jika RiverFinishController belum ditemukan saat Awake.
-        if (finishController == null)
-            finishController = FindFirstObjectByType<RiverFinishController>();
-    }
-
     private void OnCollisionEnter(Collision collision)
     {
-        if (!collision.collider.CompareTag("Obstacle"))
-            return;
+        if (!collision.collider.CompareTag("Obstacle")) return;
 
         // Abaikan kayu yang sudah terpental agar tidak memicu double damage.
         MovingObstacle movingObstacle = collision.collider.GetComponentInParent<MovingObstacle>();
-        if (movingObstacle != null && !movingObstacle.enabled)
-            return;
+        if (movingObstacle != null && !movingObstacle.enabled) return;
 
-        if (currentHealth <= 0 || Time.time < nextDamageTime)
-            return;
+        if (currentHealth <= 0 || Time.time < nextDamageTime) return;
 
         nextDamageTime = Time.time + damageCooldown;
         LastDamageTime = Time.time;
-
-        currentHealth = Mathf.Max(
-            0,
-            currentHealth - damagePerHit
-        );
-
+        currentHealth = Mathf.Max(0, currentHealth - damagePerHit);
         UpdateHealthText();
 
-        if (currentHealth <= 0)
-            GameOver();
+        if (currentHealth <= 0 && finishController != null)
+            finishController.NotifyBoatHealthDepleted();
     }
 
     private void UpdateHealthText()
     {
-        if (healthText == null)
-            return;
-
-        healthText.text = currentHealth > 0
-            ? $"HP: {currentHealth}/{maxHealth}"
-            : $"HP: 0/{maxHealth}";
-
+        if (healthText == null) return;
+        healthText.text = $"HP: {currentHealth}/{maxHealth}";
         healthText.color = currentHealth <= 40
             ? new Color32(190, 42, 32, 255)
             : new Color32(58, 31, 24, 255);
-    }
-
-    private void GameOver()
-    {
-        if (finishController == null)
-            finishController = FindFirstObjectByType<RiverFinishController>();
-
-        if (finishController != null)
-        {
-            finishController.NotifyBoatHealthDepleted();
-            return;
-        }
-
-        // Fallback jika controller akhir permainan tidak tersedia.
-        if (boatMovement != null)
-            boatMovement.enabled = false;
-
-        if (TryGetComponent(out BoatTrashCollector collector))
-            collector.enabled = false;
-
-#if UNITY_6000_0_OR_NEWER
-        rb.linearVelocity = Vector3.zero;
-#else
-        rb.velocity = Vector3.zero;
-#endif
-
-        rb.angularVelocity = Vector3.zero;
-        rb.isKinematic = true;
-
-        Debug.LogError(
-            "BoatHealth: HP habis, tetapi RiverFinishController tidak ditemukan."
-        );
     }
 }

@@ -1,7 +1,7 @@
-
 using System.Collections.Generic;
 using UnityEngine;
 
+// Menangani respons fisik tabrakan kapal terhadap batu (geser anti-stuck) dan kayu (2-fase: dorong lalu hanyut -Z).
 [RequireComponent(typeof(Rigidbody))]
 public class BoatCollisionResponse : MonoBehaviour
 {
@@ -41,16 +41,31 @@ public class BoatCollisionResponse : MonoBehaviour
         cameraFollow = FindFirstObjectByType<CameraFollow>();
         boatColliders = GetComponentsInChildren<Collider>(true);
 
-        // Nilai Inspector lama (5) lebih pelan dari autoForwardSpeed (6), pastikan kayu terlempar melewati kapal.
+        // Pastikan lantai nilai Inspector lama cukup kuat di kecepatan Env 1-3.
         logImpulse = Mathf.Max(logImpulse, 10f);
         rockSideShiftStrength = Mathf.Max(rockSideShiftStrength, 6.8f);
+    }
+
+    private void Start()
+    {
+        // Abaikan MeshCollider permukaan River agar dasar kapal (Y=-0.01) tidak tersangkut di sambungan antar stage.
+        EnvironmentLooper looper = FindFirstObjectByType<EnvironmentLooper>();
+        if (looper == null || looper.segments == null) return;
+
+        foreach (Transform seg in looper.segments)
+        {
+            if (seg == null) continue;
+            foreach (Collider col in seg.GetComponentsInChildren<Collider>(true))
+                if (col.gameObject.name.Equals("River", System.StringComparison.OrdinalIgnoreCase))
+                    SetIgnoreWithBoat(col, true);
+        }
     }
 
     private void FixedUpdate()
     {
         float speedMult = boatMovement != null ? boatMovement.CurrentSpeedMultiplier : 1f;
 
-        // Pulihkan tabrakan kayu yang di-reset checkpoint, dan hanyutkan kayu lepas mengikuti arus sungai (+Z).
+        // Pulihkan tabrakan kayu saat checkpoint me-resetnya, dan hanyutkan kayu lepas ke arus (-Z).
         for (int i = ignoredLogs.Count - 1; i >= 0; i--)
         {
             var entry = ignoredLogs[i];
@@ -67,12 +82,11 @@ public class BoatCollisionResponse : MonoBehaviour
                 continue;
             }
 
-            // Tunggu sebentar hingga kayu lepas dari dorongan haluan kapal, baru terbawa arus sungai (-Z).
+            // Fase 2: setelah lepas dari dorongan haluan kapal, kayu terbawa arus sungai (-Z).
             if (entry.rb != null && !entry.rb.isKinematic && Time.time >= entry.driftStartTime)
             {
                 Vector3 vel = entry.rb.linearVelocity;
-                float targetZ = -logRiverCurrentSpeed * speedMult;
-                vel.z = Mathf.Lerp(vel.z, targetZ, 2.2f * Time.fixedDeltaTime);
+                vel.z = Mathf.Lerp(vel.z, -logRiverCurrentSpeed * speedMult, 2.2f * Time.fixedDeltaTime);
                 vel.x = Mathf.Lerp(vel.x, 0f, 1.8f * Time.fixedDeltaTime);
                 vel.y = 0f;
                 entry.rb.linearVelocity = vel;
@@ -82,169 +96,85 @@ public class BoatCollisionResponse : MonoBehaviour
 
     private void OnCollisionEnter(Collision collision)
     {
-        if (!collision.collider.CompareTag("Obstacle"))
-            return;
-
-        if (boatHealth != null && !boatHealth.IsAlive)
-            return;
-
-        if (collision.contactCount == 0)
-            return;
+        if (!collision.collider.CompareTag("Obstacle") || collision.contactCount == 0) return;
+        if (boatHealth != null && !boatHealth.IsAlive) return;
 
         bool tookDamageThisFrame = boatHealth == null || Mathf.Approximately(boatHealth.LastDamageTime, Time.time);
+        MovingObstacle movingObstacle = collision.collider.GetComponentInParent<MovingObstacle>();
 
-        ContactPoint contact = collision.GetContact(0);
-
-        // Identifikasi jenis obstacle
-        MovingObstacle movingObstacle =
-            collision.collider.GetComponentInParent<MovingObstacle>();
-
-        // berarti obstacle ini merupakan batu atau obstacle statis.
+        // 1. Batu statis: geser ke sisi aman + SFX/shake hanya jika HP benar-benar berkurang.
         if (movingObstacle == null)
         {
-            if (Time.time < nextResponseTime)
-                return;
-
+            if (Time.time < nextResponseTime) return;
             nextResponseTime = Time.time + responseCooldown;
+
             ApplyRockSideShift(collision.collider);
             if (tookDamageThisFrame)
             {
                 GameSfx.PlayHitRock();
-                if (cameraFollow != null)
-                    cameraFollow.TriggerShake(0.18f, 0.35f);
+                if (cameraFollow != null) cameraFollow.TriggerShake(0.18f, 0.35f);
             }
             return;
         }
 
-        if (!movingObstacle.enabled)
-            return;
+        if (!movingObstacle.enabled) return;
 
-        // Respons kapal tetap dijaga cooldown, tetapi kayu selalu terpental saat ditabrak.
+        // 2. Kayu bergerak: knockback kapal (dengan cooldown) + lepaskan kayu secara alami.
         if (Time.time >= nextResponseTime)
         {
             nextResponseTime = Time.time + responseCooldown;
+            Vector3 dir = boatRb.worldCenterOfMass - collision.GetContact(0).point;
+            dir.y = 0f;
+            dir = dir.sqrMagnitude < 0.001f ? -transform.forward : dir.normalized;
 
-            Vector3 boatDirection =
-                boatRb.worldCenterOfMass - contact.point;
-
-            boatDirection.y = 0f;
-
-            if (boatDirection.sqrMagnitude < 0.001f)
-                boatDirection = -transform.forward;
-
-            boatDirection.Normalize();
-
-            if (boatMovement != null)
-            {
-                boatMovement.ApplyKnockback(
-                    boatDirection * boatKnockbackStrength
-                );
-            }
-
-            if (tookDamageThisFrame && cameraFollow != null)
-                cameraFollow.TriggerShake(0.14f, 0.25f);
+            if (boatMovement != null) boatMovement.ApplyKnockback(dir * boatKnockbackStrength);
+            if (tookDamageThisFrame && cameraFollow != null) cameraFollow.TriggerShake(0.14f, 0.25f);
         }
 
-        // Ambil Rigidbody milik kayu
-        Rigidbody logRb =
-            movingObstacle.GetComponent<Rigidbody>();
-
-        // Jika tidak ditemukan, ambil dari collider
-        if (logRb == null)
-            logRb = collision.rigidbody;
-
-        if (logRb == null)
-            return;
-
-        // Hentikan gerakan otomatis & abaikan tabrakan ulang agar kayu mati tidak mengganjal kapal
+        Rigidbody logRb = movingObstacle.GetComponent<Rigidbody>();
         movingObstacle.enabled = false;
-        IgnoreLogUntilReset(movingObstacle, collision.collider, logRb);
+        SetIgnoreWithBoat(collision.collider, true);
+        ignoredLogs.Add((movingObstacle, collision.collider, logRb, Time.time + logPushDuration));
         GameSfx.PlayHitWood();
 
-        // Aktifkan fisika mengapung alami di permukaan air (tersibak lembut lalu hanyut ikut arus +Z)
+        // Fase 1: dorong kayu sedikit ke depan + samping mengikuti haluan, putar lembut di permukaan air.
         logRb.isKinematic = false;
         logRb.useGravity = false;
         logRb.linearDamping = 0.6f;
         logRb.angularDamping = 1.6f;
-
-        // Kunci posisi Y & pitch/roll agar kayu tetap mengapung & berputar alami di atas air
-        logRb.constraints =
-            RigidbodyConstraints.FreezePositionY |
-            RigidbodyConstraints.FreezeRotationX |
-            RigidbodyConstraints.FreezeRotationZ;
-
+        logRb.constraints = RigidbodyConstraints.FreezePositionY | RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
         logRb.linearVelocity = Vector3.zero;
         logRb.angularVelocity = Vector3.zero;
         logRb.maxAngularVelocity = 8f;
 
-        // Fase 1: ikut terdorong haluan kapal sedikit ke depan + samping, lalu fase 2 terbawa arus (-Z)
         float sideOffset = logRb.worldCenterOfMass.x - boatRb.worldCenterOfMass.x;
-        float pushSide = Mathf.Abs(sideOffset) > 0.08f
-            ? Mathf.Sign(sideOffset)
-            : (logRb.worldCenterOfMass.x >= 0f ? 1f : -1f);
+        float pushSide = Mathf.Abs(sideOffset) > 0.08f ? Mathf.Sign(sideOffset) : (logRb.worldCenterOfMass.x >= 0f ? 1f : -1f);
+        Vector3 logDir = new Vector3(pushSide * 1.15f, 0f, 0.55f).normalized;
 
-        Vector3 logDirection = new Vector3(pushSide * 1.15f, 0f, 0.55f).normalized;
-
-        logRb.AddForce(
-            logDirection * (logImpulse * 0.65f),
-            ForceMode.Impulse
-        );
-
-        // Putaran yaw lembut alami di air
-        logRb.AddTorque(
-            Vector3.up * (-pushSide * Mathf.Max(3.5f, logTorque * 0.35f)),
-            ForceMode.Impulse
-        );
-
+        logRb.AddForce(logDir * (logImpulse * 0.65f), ForceMode.Impulse);
+        logRb.AddTorque(Vector3.up * (-pushSide * Mathf.Max(3.5f, logTorque * 0.35f)), ForceMode.Impulse);
         logRb.WakeUp();
     }
 
-
     private void OnCollisionStay(Collision collision)
     {
-        if (!collision.collider.CompareTag("Obstacle"))
-            return;
+        if (!collision.collider.CompareTag("Obstacle") || Time.time < nextStaySlideTime) return;
+        if (boatHealth != null && !boatHealth.IsAlive) return;
+        if (collision.collider.GetComponentInParent<MovingObstacle>() != null) return;
 
-        if (boatHealth != null && !boatHealth.IsAlive)
-            return;
-
-        if (Time.time < nextStaySlideTime)
-            return;
-
-        MovingObstacle movingObstacle =
-            collision.collider.GetComponentInParent<MovingObstacle>();
-
-        // Hanya bantu lepaskan kapal jika masih tertahan menempel di batu statis
-        if (movingObstacle != null)
-            return;
-
-        float forwardSpeed = boatRb != null ? boatRb.linearVelocity.z : 0f;
-        if (forwardSpeed > 2.2f)
-            return;
+        // Bantu lepaskan kapal jika laju maju tertahan menempel di batu statis.
+        if (boatRb != null && boatRb.linearVelocity.z > 2.2f) return;
 
         nextStaySlideTime = Time.time + staySlideCooldown;
         ApplyRockSideShift(collision.collider, includeBackNudge: true);
     }
 
-    private void IgnoreLogUntilReset(MovingObstacle mover, Collider logCollider, Rigidbody logRb)
-    {
-        if (logCollider == null)
-            return;
-
-        SetIgnoreWithBoat(logCollider, true);
-        ignoredLogs.Add((mover, logCollider, logRb, Time.time + logPushDuration));
-    }
-
     private void SetIgnoreWithBoat(Collider obstacleCol, bool ignore)
     {
-        if (boatColliders == null || obstacleCol == null)
-            return;
-
+        if (boatColliders == null || obstacleCol == null) return;
         for (int i = 0; i < boatColliders.Length; i++)
-        {
             if (boatColliders[i] != null && !boatColliders[i].isTrigger)
                 Physics.IgnoreCollision(obstacleCol, boatColliders[i], ignore);
-        }
     }
 
     private void ApplyRockSideShift(Collider rockCollider, bool includeBackNudge = false)
@@ -253,30 +183,18 @@ public class BoatCollisionResponse : MonoBehaviour
         float rockX = rockCollider.bounds.center.x;
         float offsetX = boatX - rockX;
 
-        float sideDirection;
+        // Dekat dinding kiri/kanan: selalu dorong ke tengah sungai agar kapal tidak terjepit ke tembok.
+        float sideDir;
         if (Mathf.Abs(boatX) > riverBankMarginX + 0.5f || Mathf.Abs(rockX) > riverBankMarginX)
-        {
-            // Dekat dinding kiri/kanan: selalu dorong ke arah tengah sungai agar tidak terjepit ke tembok.
-            float refX = Mathf.Abs(boatX) > 0.1f ? boatX : rockX;
-            sideDirection = -Mathf.Sign(refX);
-        }
+            sideDir = -Mathf.Sign(Mathf.Abs(boatX) > 0.1f ? boatX : rockX);
         else if (Mathf.Abs(offsetX) > 0.05f)
-        {
-            sideDirection = Mathf.Sign(offsetX);
-        }
+            sideDir = Mathf.Sign(offsetX);
         else
-        {
-            sideDirection = rockX >= 0f ? -1f : 1f;
-        }
+            sideDir = rockX >= 0f ? -1f : 1f;
 
-        Vector3 sideShift = Vector3.right * sideDirection * rockSideShiftStrength;
-        if (includeBackNudge)
-            sideShift += Vector3.back * 1.6f;
+        Vector3 shift = Vector3.right * sideDir * rockSideShiftStrength;
+        if (includeBackNudge) shift += Vector3.back * 1.6f;
 
-        if (boatMovement != null)
-        {
-            boatMovement.ApplyKnockback(sideShift);
-        }
+        if (boatMovement != null) boatMovement.ApplyKnockback(shift);
     }
-
 }
