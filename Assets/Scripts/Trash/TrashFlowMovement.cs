@@ -6,11 +6,11 @@ public class TrashFlowMovement : MonoBehaviour
     [Header("ARUS SUNGAI")]
     [SerializeField]
     private Vector3 flowDirection =
-        Vector3.forward;
+        Vector3.forward; // Arah hanyut sampah (di prefab diisi 0, 0, -1 agar hanyut ke -Z melawan kapal)
 
-    [SerializeField] private float currentSpeed = 1.2f;
+    [SerializeField] private float currentSpeed = 1.2f; // Kecepatan hanyut sampah mengikuti arus
 
-    private float environmentSpeedMultiplier = 1f;
+    private float environmentSpeedMultiplier = 1f; // Pengali arus per stage (Stage 2 jadi 1.8x)
 
     private static readonly Collider[] obstacleBuffer = new Collider[8];
 
@@ -96,3 +96,16 @@ public class TrashFlowMovement : MonoBehaviour
         rb.MovePosition(nextPos);
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: TrashFlowMovement.cs (GERAK SAMPAH HANYUT - MILIK TEMAN)
+// =========================================================================
+// Nempel di: Setiap prefab sampah.
+//
+// Ringkasan isi:
+// - FixedUpdate(): Gerakkan sampah hanyut searah flowDirection (di prefab = -Z, melawan kapal).
+//   Jika sampah mau menabrak batu/kayu (tag "Obstacle"), sampah otomatis dibelokkan ke samping (deflectDir)
+//   biar tidak menembus batu, dan tetap ikut melambat saat slow-motion popup muncul.
+//
+// Cara Live-Edit cepat:
+// - Ubah kecepatan hanyut sampah: ubah Current Speed di prefab sampah, atau ubah multiplier Env 2 di EnvironmentDifficultyController.

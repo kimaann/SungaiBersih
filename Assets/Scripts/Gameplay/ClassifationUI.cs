@@ -81,23 +81,23 @@ public class ClassificationUI : MonoBehaviour
 
         timerBarFill.fillAmount = Mathf.Clamp01(progress);
 
-        // Keyboard input
+        // Keyboard input (tombol angka 1, 2, 3 untuk memilih kategori sampah)
         if (Input.GetKeyDown(KeyCode.Alpha1) ||
             Input.GetKeyDown(KeyCode.Keypad1))
         {
-            ChooseOrganik();
+            ChooseOrganik(); // 1 = Organik
         }
 
         if (Input.GetKeyDown(KeyCode.Alpha2) ||
             Input.GetKeyDown(KeyCode.Keypad2))
         {
-            ChooseAnorganik();
+            ChooseAnorganik(); // 2 = Anorganik
         }
 
         if (Input.GetKeyDown(KeyCode.Alpha3) ||
             Input.GetKeyDown(KeyCode.Keypad3))
         {
-            ChooseB3();
+            ChooseB3(); // 3 = B3
         }
     }
 
@@ -149,3 +149,13 @@ public class ClassificationUI : MonoBehaviour
         boatTrashCollector.SubmitAnswer(category);
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: ClassifationUI.cs (LOGIKA POPUP & TOMBOL 1/2/3 - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: memunculkan/menyembunyikan panel klasifikasi, mengisi bar waktu,
+// dan menerima klik tombol atau tekan keyboard angka 1 (Organik), 2 (Anorganik), 3 (B3).
+// (Tampilan/gaya visual panelnya dipercantik oleh CilaPaperUITheme.cs milikmu).
+//
+// Cara Live-Edit cepat:
+// - Ubah tombol keyboard klasifikasi: ubah KeyCode.Alpha1 / Alpha2 / Alpha3 di fungsi Update().

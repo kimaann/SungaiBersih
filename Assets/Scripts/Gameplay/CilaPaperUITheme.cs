@@ -12,22 +12,22 @@ using UnityEngine.UI;
 [DefaultExecutionOrder(200)]
 public class CilaPaperUITheme : MonoBehaviour
 {
-    // Palet warna UI Eco-River Casual
-    private static readonly Color CardIvory = new Color32(255, 250, 238, 255);
-    private static readonly Color CardBorder = new Color32(180, 132, 86, 255);
-    private static readonly Color TileSoft = new Color32(246, 238, 220, 255);
-    private static readonly Color DividerCol = new Color32(218, 202, 174, 255);
-    private static readonly Color TrackDark = new Color32(68, 52, 42, 255);
-    private static readonly Color BtnPaper = new Color32(255, 252, 244, 255);
-    private static readonly Color BtnPaperHover = new Color32(255, 236, 176, 255);
-    private static readonly Color InkDark = new Color32(46, 36, 30, 255);
-    private static readonly Color InkMuted = new Color32(116, 98, 84, 255);
-    private static readonly Color EcoGreen = new Color32(45, 168, 84, 255);
-    private static readonly Color RiverBlue = new Color32(30, 146, 204, 255);
-    private static readonly Color RiverBlueDark = new Color32(16, 110, 160, 255);
-    private static readonly Color CoralRed = new Color32(226, 66, 62, 255);
-    private static readonly Color SunnyGold = new Color32(250, 178, 24, 255);
-    private static readonly Color GoldDeep = new Color32(196, 122, 8, 255);
+    // Palet warna UI Eco-River Casual (ubah angka R,G,B,A di sini kalau mau ganti warna tema)
+    private static readonly Color CardIvory = new Color32(255, 250, 238, 255);    // Krem kertas (isi kartu)
+    private static readonly Color CardBorder = new Color32(180, 132, 86, 255);    // Cokelat bingkai kartu
+    private static readonly Color TileSoft = new Color32(246, 238, 220, 255);     // Krem lembut (kotak statistik)
+    private static readonly Color DividerCol = new Color32(218, 202, 174, 255);   // Garis pemisah tipis
+    private static readonly Color TrackDark = new Color32(68, 52, 42, 255);       // Cokelat gelap (latar bar/track)
+    private static readonly Color BtnPaper = new Color32(255, 252, 244, 255);     // Putih kertas (tombol biasa)
+    private static readonly Color BtnPaperHover = new Color32(255, 236, 176, 255);// Kuning hangat (tombol saat dipilih)
+    private static readonly Color InkDark = new Color32(46, 36, 30, 255);         // Teks gelap utama
+    private static readonly Color InkMuted = new Color32(116, 98, 84, 255);       // Teks label kecil
+    private static readonly Color EcoGreen = new Color32(45, 168, 84, 255);       // Hijau (benar / Organik)
+    private static readonly Color RiverBlue = new Color32(30, 146, 204, 255);     // Biru sungai (kejernihan / Anorganik)
+    private static readonly Color RiverBlueDark = new Color32(16, 110, 160, 255); // Biru tua (angka persentase)
+    private static readonly Color CoralRed = new Color32(226, 66, 62, 255);       // Merah (salah / B3 / bahaya)
+    private static readonly Color SunnyGold = new Color32(250, 178, 24, 255);     // Kuning emas (bintang / progress)
+    private static readonly Color GoldDeep = new Color32(196, 122, 8, 255);       // Emas gelap (ikon piala/sampah)
     private static readonly Color ShadowCol = new Color32(34, 22, 16, 130);
     private static readonly Color ScrimDark = new Color32(14, 18, 24, 180);
     private static readonly Color ScrimMenuLeft = new Color32(22, 30, 38, 212);
@@ -101,13 +101,14 @@ public class CilaPaperUITheme : MonoBehaviour
 
     private void Awake()
     {
-        EnsureInputModuleCompatible();
-        LoadFonts();
-        LoadSprites();
+        EnsureInputModuleCompatible(); // Pastikan input UI cocok dengan Unity 6
+        LoadFonts();                   // Muat font LilitaOne & Fredoka (di-cache static)
+        LoadSprites();                 // Muat semua gambar tombol & ikon dari Resources/UI/Cila/
     }
 
     private void Start()
     {
+        // Cari semua script gameplay di scene agar UI bisa sinkron dengan data game.
         finishController = GetComponent<RiverFinishController>() ?? FindFirstObjectByType<RiverFinishController>();
         clarityUI = GetComponent<RiverClarityUI>() ?? FindFirstObjectByType<RiverClarityUI>();
         boatHealth = FindFirstObjectByType<BoatHealth>();
@@ -115,6 +116,7 @@ public class CilaPaperUITheme : MonoBehaviour
         checkpointManager = FindFirstObjectByType<EnvironmentCheckpointManager>();
         mainCanvas = GetComponentInParent<Canvas>() ?? FindFirstObjectByType<Canvas>();
 
+        // Bangun dan rapikan seluruh panel UI secara runtime.
         StyleTopRiverHUD();
         StyleHPIndicator();
         StyleClassificationPopup();
@@ -129,9 +131,10 @@ public class CilaPaperUITheme : MonoBehaviour
         if (boatHealth != null)
         {
             lastKnownHp = boatHealth.CurrentHealth;
-            UpdateHeartsVisual(lastKnownHp);
+            UpdateHeartsVisual(lastKnownHp); // Gambar 5 hati awal sesuai HP
         }
 
+        // Berlangganan event sampah dari script teman agar UI bisa bunyi & munculin Toast.
         if (trashCollector != null)
         {
             trashCollector.OnTrashCollected += HandleTrashCollected;
@@ -154,6 +157,7 @@ public class CilaPaperUITheme : MonoBehaviour
         runtimeSprites.Clear();
     }
 
+    // Jalan tiap frame: animasi UI, sinkronisasi HP/hati, Toast checkpoint, dan tombol keyboard menu/Pause.
     private void Update()
     {
         UpdateIdleAnimations();
@@ -162,6 +166,7 @@ public class CilaPaperUITheme : MonoBehaviour
         UpdateJourneyBoatMarker();
         UpdateClassificationTimerColor();
 
+        // Navigasi keyboard saat Start Menu atau How To Play terbuka.
         if (isStartMenuOpen)
         {
             if (howToModal != null && howToModal.activeSelf)
@@ -177,6 +182,7 @@ public class CilaPaperUITheme : MonoBehaviour
             return;
         }
 
+        // Navigasi keyboard saat layar Victory / Game Over muncul.
         if (finishController != null && finishController.GameFinished)
         {
             if (!resultPopulated)
@@ -195,6 +201,7 @@ public class CilaPaperUITheme : MonoBehaviour
             if (pauseButtonGroup != null) pauseButtonGroup.SetActive(true);
         }
 
+        // Tombol ESC atau P untuk membuka/menutup Pause Menu.
         if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.P))
         {
             GameSfx.PlayClick();
@@ -222,17 +229,19 @@ public class CilaPaperUITheme : MonoBehaviour
             startEntries[startSel].Button.transform.localScale = Vector3.one * (1.035f + Mathf.Sin(t * 4.5f) * 0.015f);
     }
 
-    private float GetHpPerHeart() => (boatHealth != null ? Mathf.Max(1, boatHealth.MaxHealth) : 100) / 5f;
+    // Hitung nilai HP untuk 1 hati (ubah 5f jika ingin mengganti jumlah hati).
+    private float GetHpPerHeart() => (boatHealth != null ? Mathf.Max(1, boatHealth.MaxHealth) : 100) / 5f; // 5f itu kayak 5 float untuk jumlah hatinya
 
+    // Pantau perubahan HP kapal: nyalakan flash merah pinggir layar, getar panel HP, dan update gambar hati.
     private void UpdateHitFeedbackAndHearts()
     {
         if (boatHealth != null && boatHealth.CurrentHealth != lastKnownHp)
         {
             if (lastKnownHp >= 0 && boatHealth.CurrentHealth < lastKnownHp)
             {
-                hitFlashTimer = 0.30f;
-                hpShakeTimer = 0.28f;
-                int lostIdx = Mathf.Clamp(Mathf.CeilToInt(boatHealth.CurrentHealth / GetHpPerHeart()), 0, 4);
+                hitFlashTimer = 0.30f; // Durasi flash merah pinggir layar
+                hpShakeTimer = 0.28f;  // Durasi getar kartu HP
+                int lostIdx = Mathf.Clamp(Mathf.CeilToInt(boatHealth.CurrentHealth / GetHpPerHeart()), 0, 4); // 0, 4 itu jumlah indexnya berarti 5 kalo mau 10 berarti 9
                 if (heartImages != null && heartImages[lostIdx] != null)
                     StartCoroutine(AnimatePopIn(heartImages[lostIdx].transform, 1.35f, 0.22f));
             }
@@ -255,6 +264,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Ganti sprite tiap hati jadi penuh (merah) atau kosong sesuai sisa HP.
     private void UpdateHeartsVisual(int hp)
     {
         if (heartImages == null) return;
@@ -268,6 +278,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Pantau pindah stage / respawn checkpoint lalu munculkan notifikasi Toast di atas layar.
     private void UpdateCheckpointToast()
     {
         if (checkpointManager == null || !checkpointManager.IsInitialized || isStartMenuOpen) return;
@@ -290,6 +301,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Geser ikon perahu kecil di bar perjalanan sesuai progres sampai finish.
     private void UpdateJourneyBoatMarker()
     {
         if (Time.timeScale <= 0f || journeyBoatMarkerRt == null || journeyFillImage == null) return;
@@ -297,6 +309,7 @@ public class CilaPaperUITheme : MonoBehaviour
         journeyBoatMarkerRt.anchoredPosition = new Vector2(x, Mathf.Sin(Time.unscaledTime * 4.5f) * 2f);
     }
 
+    // Ubah warna bar waktu pilah sampah: hijau (>50%) -> kuning (>28%) -> merah (hampir habis).
     private void UpdateClassificationTimerColor()
     {
         if (timerBarFillImage == null || trashCollector == null || !trashCollector.IsClassifying) return;
@@ -304,18 +317,21 @@ public class CilaPaperUITheme : MonoBehaviour
         timerBarFillImage.color = r > 0.5f ? EcoGreen : (r > 0.28f ? SunnyGold : CoralRed);
     }
 
+    // Event saat kapal mengambil sampah: bunyikan SFX ambil + animasi popup naik.
     private void HandleTrashCollected(string trashName, TrashCategory category)
     {
         GameSfx.PlayPick();
         if (classificationPanelRt != null) StartCoroutine(AnimateSlideUpPop(classificationPanelRt, 28f, -120f, 0.22f));
     }
 
+    // Event saat pemain menjawab pilah sampah: catat statistik + SFX + Toast (+10% / -5%).
     private void HandleClassificationAnswered(bool isCorrect, TrashCategory selected, TrashCategory correct)
     {
         if (isCorrect) { correctCount++; GameSfx.PlayGood(); ShowToast("+10%", EcoGreen, sIconCheck); }
         else { wrongCount++; GameSfx.PlayBad(); ShowToast($"{correct}  -5%", CoralRed, sIconCross); }
     }
 
+    // Event saat waktu pilah sampah habis: catat telat + SFX salah + Toast TIME UP.
     private void HandleClassificationTimeout(TrashCategory correct)
     {
         timeoutCount++;
@@ -327,6 +343,7 @@ public class CilaPaperUITheme : MonoBehaviour
     // 1. HUD ATAS (KEJERNIHAN + PERJALANAN), HP KIRI, & POPUP KLASIFIKASI
     // =========================================================================
 
+    // Rapikan HUD atas: judul KEJERNIHAN, bar air + 3 garis batas bintang, & track perjalanan perahu.
     private void StyleTopRiverHUD()
     {
         if (TryGetComponent(out UnityEngine.UI.Image hudImg))
@@ -402,6 +419,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Bangun kartu HP kiri atas (5 hati + teks HPText).
     private void StyleHPIndicator()
     {
         GameObject hpTextObj = GameObject.Find("HPText");
@@ -425,10 +443,11 @@ public class CilaPaperUITheme : MonoBehaviour
         SetRect(hpBadgeRt, new Vector2(0f, 1f), new Vector2(0f, 1f), hpBadgeBasePos, new Vector2(326f, 104f));
         StyleFramedCard(hpBadgeObj, hpBadgeObj.GetComponent<UnityEngine.UI.Image>(), 7f, 4f, new Vector2(0f, -6f));
 
-        Transform heartRow = CreateRow(hpBadgeObj.transform, "HP_HeartsRow", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(276f, 38f), 12f);
-        heartImages = new UnityEngine.UI.Image[5];
-        for (int i = 0; i < 5; i++)
-            heartImages[i] = CreateIcon(heartRow, $"Heart_{i + 1}", sIconHeart, Color.white, new Vector2(36f, 36f)).GetComponent<UnityEngine.UI.Image>();
+        // Buat 5 ikon hati di dalam kartu HP (ubah angka 5 jika ingin mengubah jumlah hati).
+        Transform heartRow = CreateRow(hpBadgeObj.transform, "HP_HeartsRow", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -18f), new Vector2(276f, 38f), 12f); // ini untuk jarak hati biar tidak terlalu jauh
+        heartImages = new UnityEngine.UI.Image[5]; // 5 itu mengikut jumlah nya misal in case game jumlahnya 5
+        for (int i = 0; i < 5; i++) // ini juga untuk jumlahnya
+            heartImages[i] = CreateIcon(heartRow, $"Heart_{i + 1}", sIconHeart, Color.white, new Vector2(36f, 36f)).GetComponent<UnityEngine.UI.Image>(); // vector itu bisa diganti jadi 24f biar pas
 
         // Jadikan HPText child kartu HP agar ikut bergetar serempak & otomatis ikut hide/show.
         hpTextObj.transform.SetParent(hpBadgeObj.transform, false);
@@ -443,6 +462,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Rapikan Popup Klasifikasi bawah layar (nama sampah, timer bar, & 3 tombol: 1 ORGANIK, 2 ANORGANIK, 3 B3).
     private void StyleClassificationPopup()
     {
         Transform panel = mainCanvas != null ? mainCanvas.transform.Find("ClassificationPanel") : null;
@@ -518,6 +538,7 @@ public class CilaPaperUITheme : MonoBehaviour
     // 2. LAYAR HASIL (VICTORY & GAME OVER)
     // =========================================================================
 
+    // Bangun tampilan layar VICTORY (banner emas, 3 bintang, 6 kartu statistik, tombol RETRY & MENU).
     private void StyleFinishModal()
     {
         Transform panel = transform.Find("FinishPanel");
@@ -547,6 +568,7 @@ public class CilaPaperUITheme : MonoBehaviour
         finishEntries.Add(CreateNavButton(card, "MENU", sBtnWhite, BtnPaper, BtnPaperHover, InkDark, new Vector2(154f, -206f), new Vector2(284f, 68f), ReturnToStartMenu, sIconHome, finishEntries, finishEntries.Count, true));
     }
 
+    // Bangun tampilan layar GAME OVER (banner merah, alasan kalah HP HABIS/AIR KERUH, statistik, tombol RETRY & MENU).
     private void StyleGameOverModal()
     {
         Transform panel = transform.Find("GameOverPanel");
@@ -607,6 +629,7 @@ public class CilaPaperUITheme : MonoBehaviour
         return val;
     }
 
+    // Isi 6 kartu statistik, simpan rekor ke PlayerPrefs jika menang, dan putar animasi bintang.
     private void PopulateResultScreen()
     {
         if (pauseButtonGroup != null) pauseButtonGroup.SetActive(false);
@@ -712,6 +735,7 @@ public class CilaPaperUITheme : MonoBehaviour
         toastObj.SetActive(false);
     }
 
+    // Tampilkan notifikasi kecil (Toast) di atas layar lalu sembunyikan otomatis setelah 1.35 detik.
     private void ShowToast(string message, Color bgColor, Sprite icon)
     {
         if (toastObj == null) return;
@@ -732,6 +756,7 @@ public class CilaPaperUITheme : MonoBehaviour
         toastRoutine = null;
     }
 
+    // Bangun tombol Pause kanan atas & jendela PAUSED (RESUME, RETRY, SFX, MENU, EXIT).
     private void BuildPauseSystem()
     {
         if (mainCanvas == null) return;
@@ -775,6 +800,7 @@ public class CilaPaperUITheme : MonoBehaviour
         pauseModal.SetActive(false);
     }
 
+    // Bangun jendela HOW TO PLAY (ikon tombol A/D, W/S, 1/2/3, ESC + pil aturan skor & HP).
     private void BuildHowToModal()
     {
         if (mainCanvas == null) return;
@@ -829,6 +855,7 @@ public class CilaPaperUITheme : MonoBehaviour
         t.textWrappingMode = TextWrappingModes.NoWrap; t.margin = new Vector4(52f, 0f, 10f, 0f);
     }
 
+    // Bangun Start Menu kiri layar (judul SUNGAI BERSIH, rekor bintang/air, tombol PLAY/HOW TO/SFX/EXIT).
     private void BuildStartMenu()
     {
         if (mainCanvas == null) return;
@@ -936,6 +963,7 @@ public class CilaPaperUITheme : MonoBehaviour
     // 4. NAVIGASI & AKSI MENU
     // =========================================================================
 
+    // Navigasi tombol menu pakai keyboard (panah / WASD untuk geser, Enter / Space untuk klik).
     private void HandleMenuNav(List<MenuEntry> entries, ref int selected, KeyCode nextA, KeyCode nextB, KeyCode prevA, KeyCode prevB)
     {
         if (entries == null || entries.Count == 0) return;
@@ -969,6 +997,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Tutup Start Menu, tampilkan HUD, dan jalankan waktu gameplay (Time.timeScale = 1).
     public void StartGameFromMenu()
     {
         if (!isStartMenuOpen) return;
@@ -1007,6 +1036,7 @@ public class CilaPaperUITheme : MonoBehaviour
         if (pauseSoundIcon != null && ic != null) pauseSoundIcon.sprite = ic;
     }
 
+    // Buka/tutup Pause Menu dan bekukan waktu gameplay (Time.timeScale = 0).
     public void TogglePause()
     {
         if (pauseModal == null || isStartMenuOpen) return;
@@ -1030,6 +1060,7 @@ public class CilaPaperUITheme : MonoBehaviour
         }
     }
 
+    // Aksi tombol RETRY di Pause: ulang dari checkpoint terakhir (atau reload scene jika controller tidak ada).
     private void RestartCurrentScene()
     {
         isPaused = false;
@@ -1044,6 +1075,7 @@ public class CilaPaperUITheme : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
+    // Aksi tombol MENU: muat ulang scene dari awal dengan Start Menu terbuka.
     private void ReturnToStartMenu()
     {
         skipStartMenuOnce = false;
@@ -1051,6 +1083,7 @@ public class CilaPaperUITheme : MonoBehaviour
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
+    // Aksi tombol EXIT: hentikan Play Mode (di Editor) atau tutup aplikasi (di Build).
     private void QuitGame()
     {
         Time.timeScale = 1f;
@@ -1353,6 +1386,7 @@ public class CilaPaperUITheme : MonoBehaviour
 #endif
     }
 
+    // Muat font Fredoka & LilitaOne dari Resources/Fonts/ (di-cache static biar tidak lag saat Retry).
     private void LoadFonts()
     {
         if (uiLegacyFont == null) uiLegacyFont = Resources.Load<Font>("Fonts/Fredoka-Bold");
@@ -1363,6 +1397,7 @@ public class CilaPaperUITheme : MonoBehaviour
         uiFont ??= Resources.Load<TMP_FontAsset>("Fonts & Materials/Oswald Bold SDF");
     }
 
+    // Muat seluruh gambar tombol, bingkai 9-slice, dan ikon dari Assets/Resources/UI/Cila/.
     private void LoadSprites()
     {
         sBoxWhite = LoadSlicedSprite("gui_box_white", new Vector4(200, 200, 200, 200));
@@ -1407,3 +1442,40 @@ public class CilaPaperUITheme : MonoBehaviour
         return s;
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: CilaPaperUITheme.cs (SELURUH UI/UX RUNTIME)
+// =========================================================================
+// Nempel di: Ditambahkan otomatis via kode (AddComponent) oleh RiverFinishController.cs saat Play
+//            (supaya tidak perlu mengedit SampleScene.unity milik teman -> bebas konflik Git).
+// Urutan jalan: ExecutionOrder +200 (jalan paling akhir setelah semua script gameplay siap).
+// Aset UI     : Assets/Resources/UI/Cila/ (gambar) & Assets/Resources/Fonts/ (LilitaOne & Fredoka, di-cache static).
+//
+// Peta cepat bagian penting:
+// - Update()                 : Input keyboard (ESC/P = Pause, Panah/WASD + Enter/Space = navigasi menu).
+// - TogglePause()            : Bekukan waktu gameplay (Time.timeScale = 0f); animasi UI tetap jalan pakai unscaledDeltaTime.
+// - StyleTopRiverHUD()       : Bar Kejernihan + 3 garis bintang (40/60/80) + track perjalanan (sub-Canvas terpisah).
+// - StyleHPIndicator()       : Panel 5 hati di kiri atas + teks HPText.
+// - StyleClassificationPopup : Tampilan 3 tombol (1 ORGANIK, 2 ANORGANIK, 3 B3) & timer bar.
+// - PopulateResultScreen()   : Layar Victory / Game Over (6 kartu statistik, animasi bintang, simpan rekor PlayerPrefs).
+//
+// =========================================================================
+// CARA UBAH JUMLAH HATI (MISAL JADI 10 HATI, ATAU N HATI)
+// =========================================================================
+// [LANGKAH 1] Ubah 3 tempat di file CilaPaperUITheme.cs ini:
+// 1. GetHpPerHeart(): ubah pembagi "5f" -> "10f" (atau "Nf").
+// 2. UpdateHitFeedbackAndHearts() (variabel lostIdx): ubah batas "4" -> "9" (rumus: N - 1).
+// 3. StyleHPIndicator():
+//    - Ubah "new UnityEngine.UI.Image[5]" -> "[10]" dan "i < 5" -> "i < 10".
+//    - Khusus 8-10 hati, kecilkan spacing "12f" -> "4f" dan ukuran hati "36f" -> "24f"
+//      agar 10 hati muat rapi di dalam kotak kartu HP (lebar 326px).
+//
+// [LANGKAH 2] Sesuaikan Inspector GameObject "Boat" -> komponen "Boat Health":
+// - Pastikan Max Health = N x Damage Per Hit (untuk 10 hati: Max Health 100 & Damage 10, ATAU Max Health 200 & Damage 20).
+//
+// Cara Live-Edit cepat lainnya:
+// - Ubah tombol Pause          : cari "KeyCode.Escape" di Update().
+// - Ubah judul Start Menu      : cari "SUNGAI\nBERSIH" di BuildStartMenu().
+// - Ubah teks Toast benar/salah: cari "HandleClassificationAnswered" / "HandleClassificationTimeout".
+// - Ubah durasi Toast tampil   : cari "HideToastAfterDelay(1.35f)" di ShowToast().

@@ -334,3 +334,15 @@ public class CityRoadSpawner : MonoBehaviour
         }
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: CityRoadSpawner.cs (PENYUSUN JALAN & TROTOAR ENV 03 - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: menyusun ubin jalan raya dan trotoar dari Assets/Resources/CityRoads/
+// memanjang di sepanjang tepi daratan kiri & kanan Environment 03.
+//
+// Cara Live-Edit cepat (langsung di Inspector):
+// - Lebar jalan & jarak ke sungai : ubah Road Width Scale & Road Center Offset To River.
+// - Nyalakan/matikan trotoar luar : centang/hapus Spawn Outer Sidewalk.
+// - Tinggi jalan/trotoar          : ubah Road Surface Offset & Sidewalk Surface Offset.

@@ -518,3 +518,15 @@ public class VillageTreeSpawner : MonoBehaviour
         generatedRoot.localScale = Vector3.one;
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: VillageTreeSpawner.cs (POHON SEKITAR RUMAH DESA ENV 02 - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: menunggu VillageSpawner selesai bikin rumah, lalu menanam pohon di sekitar
+// tiap rumah di Environment 02 tanpa menabrak badan rumah lain.
+//
+// Cara Live-Edit cepat (langsung di Inspector):
+// - Jumlah pohon per rumah : ubah Trees Per House (default 2).
+// - Jarak dari rumah       : ubah Distance From House (3 - 7 meter) & Keep Away From Other Houses.
+// - Jarak antar pohon      : ubah Min Distance Between Trees (default 5).

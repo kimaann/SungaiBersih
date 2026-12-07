@@ -688,3 +688,58 @@ public class VillageSpawner : MonoBehaviour
         }
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// [LANGKAH 1] Ubah 3 tempat di file CilaPaperUITheme.cs ini:
+// 1. Baris 233 (GetHpPerHeart):
+//    Ubah angka pembagi "5f" menjadi "10f" (atau "Nf").
+//    Contoh: ... : 100) / 10f;
+//    -> Artinya: MaxHealth dibagi 10 supaya 1 hati = 1/10 dari nyawa penuh.
+//
+// 2. Baris 244 (UpdateHitFeedbackAndHearts -> variabel lostIdx):
+//    Ubah angka batas "4" menjadi "9" (rumusnya selalu N - 1, karena hitungan mulai dari 0).
+//    Contoh: Mathf.Clamp(..., 0, 9);
+//    -> Artinya: animasi hati membesar saat hilang bisa jalan sampai hati ke-10 (indeks 9).
+//
+// 3. Baris 439 - 442 (StyleHPIndicator -> pembuat gambar hati):
+//    - Ubah "new UnityEngine.UI.Image[5]" menjadi "new UnityEngine.UI.Image[10]" (atau [N]).
+//    - Ubah "for (int i = 0; i < 5; i++)" menjadi "for (int i = 0; i < 10; i++)" (atau < N).
+//    - KHUSUS kalau hatinya banyak (misal 8 - 10 hati), kecilkan jarak & ukuran ikon
+//      biar tidak meluber keluar kotak kartu HP (lebar kotak = 326px di baris 435):
+//      * Baris 439: ubah spacing di ujung kanan dari "12f" -> "4f".
+//      * Baris 442: ubah ukuran ikon dari "new Vector2(36f, 36f)" -> "new Vector2(24f, 24f)".
+//      (Hitungan: 10 hati x 24px + 9 jarak x 4px = 276px -> pas rapi di dalam kotak!)
+//    - Kalau hatinya sedikit (misal 3 hati), ukuran 36f dan jarak 12f TIDAK perlu diubah.
+//
+// [LANGKAH 2] Sesuaikan angka HP di Unity Inspector (biar 1x tabrak = pas 1 hati hilang):
+// Klik GameObject "Boat" di Hierarchy -> lihat komponen "Boat Health" di Inspector:
+// - Opsi A (paling gampang): biarkan Max Health = 100, ubah Damage Per Hit = 10 (100 / 10 = 10 hati).
+// - Opsi B: biarkan Damage Per Hit = 20, ubah Max Health = 200 (200 / 20 = 10 hati).
+// - Rumus untuk N hati: pastikan Max Health = N x Damage Per Hit.
+//
+// [LANGKAH 3] Tekan Ctrl+S di VS Code, kembali ke Unity, lalu klik Play untuk cek hasilnya!
+
+
+// =========================================================================
+// CONTEKAN CEPAT: VillageSpawner.cs (PENYEBAR RUMAH DESA ENV 02 - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: membangkitkan rumah-rumah desa (pakai EasyHouseLite) di daratan kiri & kanan
+// Environment 02 pada area tanah yang datar (dicek pakai Raycast 9 titik).
+//
+// Cara Live-Edit cepat (langsung di Inspector):
+// - Jumlah rumah per sisi : ubah Houses Per Side (default 8).
+// - Jarak dari sungai     : ubah River Padding (default 8).
+// - Jarak antar rumah     : ubah Extra Spacing (default 2).
+// - Ukuran rumah          : ubah House Width Range & House Depth Range.

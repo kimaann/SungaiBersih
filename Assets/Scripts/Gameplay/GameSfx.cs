@@ -21,7 +21,7 @@ public static class GameSfx
         }
     }
 
-    public static bool ToggleSound()
+    public static bool ToggleSound() // untuk misal pilih pakai suara atau tidak
     {
         bool next = !SoundEnabled;
         SoundEnabled = next;
@@ -80,3 +80,19 @@ public static class GameSfx
             source.PlayOneShot(clip, volume);
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: GameSfx.cs (AUDIO / SFX)
+// =========================================================================
+// Nempel di: Tidak nempel di mana pun (class static). Saat suara pertama bunyi,
+// otomatis bikin objek "GameSfx_AudioHost" dengan DontDestroyOnLoad agar suara
+// klik tombol RETRY/MENU tidak terpotong saat scene di-reload.
+//
+// Folder audio: Assets/Resources/Audio/ (9 file .ogg: click, pick, good, bad, win, lose, star, hit_rock, hit_wood).
+// Simpan mute : PlayerPrefs key "SB_SoundEnabled" (1 = ON, 0 = OFF).
+//
+// Cara Live-Edit cepat:
+// - Besarkan / kecilkan volume suara: ubah angka 0.55f - 0.8f di PlayClick() .. PlayHitWood() (skala 0.0 - 1.0).
+// - Tambah suara baru: taruh file .ogg di Assets/Resources/Audio/, tambah nama di enum ClipId,
+//   tambah Resources.Load di EnsureReady() (urutan harus sama!), lalu buat fungsi Play...().

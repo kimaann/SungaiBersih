@@ -28,13 +28,13 @@ public class RiverFinishController : MonoBehaviour
 
     [Header("BATAS BINTANG BERDASARKAN KEJERNIHAN SAAT FINISH")]
     [Range(1f, 100f)]
-    [SerializeField] private float oneStarMinClarity = 40f;
+    [SerializeField] private float oneStarMinClarity = 40f;   // Minimal 40% untuk dapat 1 bintang
 
     [Range(1f, 100f)]
-    [SerializeField] private float twoStarMinClarity = 60f;
+    [SerializeField] private float twoStarMinClarity = 60f;   // Minimal 60% untuk dapat 2 bintang
 
     [Range(1f, 100f)]
-    [SerializeField] private float threeStarMinClarity = 80f;
+    [SerializeField] private float threeStarMinClarity = 80f; // Minimal 80% untuk dapat 3 bintang
 
     [Header("FINISH PANEL")]
     [SerializeField] private GameObject finishPanel;
@@ -121,6 +121,7 @@ public class RiverFinishController : MonoBehaviour
         if (gameOverPanel != null)
             gameOverPanel.SetActive(false);
 
+        // Pasang otomatis script UI milikmu (CilaPaperUITheme) tanpa perlu edit SampleScene.unity.
         if (!TryGetComponent(out CilaPaperUITheme _))
             gameObject.AddComponent<CilaPaperUITheme>();
     }
@@ -581,3 +582,21 @@ public class RiverFinishController : MonoBehaviour
         Time.timeScale = 1f;
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: RiverFinishController.cs (FINISH, BINTANG & GAME OVER - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: menghitung progres perjalanan (0% - 100% sampai ujung Env 03),
+// mengecek kondisi menang (sampai garis finish) & kalah (HP 0 atau air 0%), serta memasang CilaPaperUITheme.
+//
+// Ringkasan isi:
+// - Awake()                   : Pasang otomatis CilaPaperUITheme.cs milikmu lewat AddComponent.
+// - Update()                  : Cek HP <= 0 atau Clarity <= 0 -> HandleFailure(); update bar perjalanan;
+//                               jika kapal sampai finishZ -> hitung bintang (CalculateStars) & ShowFinish().
+// - NotifyBoatHealthDepleted(): Dipanggil BoatHealth.cs milikmu saat HP habis.
+// - HandleFailure()           : Jika ada checkpoint, respawn dulu + GameSfx.PlayLose(); jika tidak, ShowGameOver().
+// - RetryFromCheckpoint()     : Dipanggil tombol RETRY dari Pause/Game Over.
+//
+// Cara Live-Edit cepat:
+// - Ubah syarat batas bintang (misal 3 bintang jadi 90%): ubah One/Two/Three Star Min Clarity di Inspector.
+//   (Garis bintang kuning di HUD CilaPaperUITheme otomatis ikut bergeser mengikuti nilai ini!).

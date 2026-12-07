@@ -346,3 +346,15 @@ public class CitySpawner : MonoBehaviour
             Destroy(generatedRoot.GetChild(i).gameObject);
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: CitySpawner.cs (PENYEBAR GEDUNG KOTA ENV 03 - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: memunculkan gedung-gedung perkotaan dari folder Assets/Resources/CityBuildings/
+// di daratan kiri & kanan Environment 03 dengan menjaga jarak aman dari jalan & trotoar.
+//
+// Cara Live-Edit cepat (langsung di Inspector):
+// - Jumlah gedung per sisi : ubah Buildings Per Side (default 10).
+// - Jarak gedung dari jalan: ubah Building Road Clearance (default 1.5).
+// - Variasi ukuran gedung  : ubah Random Scale (0.9 - 1.1) & Random Seed.

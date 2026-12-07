@@ -8,7 +8,7 @@ using UnityEngine;
 public class BoatTrashCollector : MonoBehaviour
 {
     [Header("Durasi Klasifikasi")]
-    [SerializeField] private float classificationDuration = 5f;
+    [SerializeField] private float classificationDuration = 5f; // Batas waktu menjawab pilah sampah (5 detik)
 
     private BoatMovement boatMovement;
     private Coroutine classificationRoutine;
@@ -165,3 +165,19 @@ public class BoatTrashCollector : MonoBehaviour
         CurrentTrashName = "";
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: BoatTrashCollector.cs (AMBIL & PILAH SAMPAH - MILIK TEMAN)
+// =========================================================================
+// Nempel di: GameObject "Boat" (Inspector -> komponen "Boat Trash Collector").
+//
+// Ringkasan isi:
+// - OnTriggerEnter()               : Saat kapal menyentuh sampah -> hapus sampah, nyalakan slow-motion kapal,
+//                                    mulai timer 5 detik, dan kirim event OnTrashCollected ke UI.
+// - ClassificationTimer()          : Hitung mundur 5 detik (berhenti jika game di-pause Time.timeScale == 0).
+//                                    Kalau habis waktu -> kirim event OnClassificationTimeout.
+// - SubmitAnswer(TrashCategory)    : Cek jawaban benar/salah -> kirim event OnClassificationAnswered ke UI & RiverClarityUI.
+// - CancelClassificationForRespawn(): Batalkan popup tanpa penalti saat kapal respawn di checkpoint.
+//
+// Cara Live-Edit cepat:
+// - Perpanjang / percepat waktu jawab: ubah Classification Duration (detik) di Inspector Boat.

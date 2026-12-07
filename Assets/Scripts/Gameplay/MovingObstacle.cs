@@ -87,3 +87,23 @@ public class MovingObstacle : MonoBehaviour
         rb.MoveRotation(worldRot);
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: MovingObstacle.cs (GERAK KAYU MENGAPUNG)
+// =========================================================================
+// Nempel di: Template "Log_01" di dalam EnvironmentSegment (lalu diduplikat oleh NaturalRiverObstacles).
+//
+// Ringkasan isi:
+// - Configure()                     : Terima arah, kecepatan, dan jarak tempuh dari NaturalRiverObstacles.
+// - SetEnvironmentSpeedMultiplier() : Dipanggil script difficulty teman (Stage 3 kayu jadi 1.7x lebih cepat).
+// - ResetObstacle()                 : Dipanggil checkpoint teman saat respawn -> pulangkan kayu ke posisi awal.
+// - FixedUpdate()                   : Gabungkan 3 gerakan halus:
+//     1) Geser kiri-kanan pakai Cos (melambat halus di ujung seperti ayunan).
+//     2) Naik-turun pelan pakai Sin (bobY, ±4,5 cm seperti pelampung).
+//     3) Goyang miring pelan (sway, ±3,5 derajat).
+//     Lalu ubah posisi/rotasi lokal ke dunia (TransformPoint) & gerakkan lewat rb.MovePosition.
+//
+// Cara Live-Edit cepat:
+// - Ubah tinggi naik-turun / goyang air: ubah bobAmplitude, bobFrequency, swayAngle di Inspector Log_01.
+// - Ubah kecepatan kayu hasil spawn: ubah Random.Range(1.4f, 2.6f) di NaturalRiverObstacles.cs (SpawnLog).

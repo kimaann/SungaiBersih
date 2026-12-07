@@ -4,30 +4,30 @@ using UnityEngine;
 public class BoatMovement : MonoBehaviour
 {
     [Header("Movement")]
-    public float moveSpeed = 7f;
-    public float autoForwardSpeed = 6f;
-    public float acceleration = 20f;
-    public float deceleration = 28f;
+    public float moveSpeed = 7f;        // Kecepatan belok kiri/kanan & maju/mundur saat tekan WASD
+    public float autoForwardSpeed = 6f; // Kecepatan maju otomatis kapal (+Z)
+    public float acceleration = 20f;    // Seberapa cepat kapal ngebut saat mulai digerakkan
+    public float deceleration = 28f;    // Seberapa cepat kapal melambat saat tombol dilepas
 
     [Header("Environment Speed")]
     [Tooltip("Multiplier kecepatan otomatis berdasarkan environment. Diatur oleh EnvironmentDifficultyController.")]
     [SerializeField, Min(0.01f)]
-    private float environmentForwardSpeedMultiplier = 1f;
+    private float environmentForwardSpeedMultiplier = 1f; // Pengali kecepatan per stage (Env 2 = 1.2x, Env 3 = 1.4x)
 
     [Header("Slow Motion")]
     [Range(0.01f, 1f)]
-    public float slowMotionMultiplier = 0.15f;
+    public float slowMotionMultiplier = 0.15f; // Kecepatan saat slow-motion (popup klasifikasi muncul = 15% speed)
 
-    private bool isSlowMotion;
+    private bool isSlowMotion; // Penanda apakah game sedang slow-motion
 
     [Header("Knockback")]
-    [SerializeField] private float knockbackRecovery = 8f;
-    [SerializeField] private float maxKnockbackSpeed = 9f;
+    [SerializeField] private float knockbackRecovery = 8f; // Seberapa cepat efek mental tabrakan hilang
+    [SerializeField] private float maxKnockbackSpeed = 9f; // Batas maksimal kecepatan mental
 
     [Header("Visual Tilt")]
-    [SerializeField] private float bankAngle = 12f;
-    [SerializeField] private float forwardPitchAngle = 10f;
-    [SerializeField] private float visualRotationSpeed = 8f;
+    [SerializeField] private float bankAngle = 12f;         // Sudut miring kiri-kanan kapal saat belok
+    [SerializeField] private float forwardPitchAngle = 10f; // Sudut dongak/menukik kapal saat tekan W/S
+    [SerializeField] private float visualRotationSpeed = 8f; // Kehalusan animasi miring kapal
 
     private Rigidbody rb;
     private Transform visualTransform;
@@ -115,10 +115,10 @@ public class BoatMovement : MonoBehaviour
         float x = 0f;
         float z = 0f;
 
-        if (Input.GetKey(KeyCode.W)) z += 1f;
-        if (Input.GetKey(KeyCode.S)) z -= 1f;
-        if (Input.GetKey(KeyCode.A)) x -= 1f;
-        if (Input.GetKey(KeyCode.D)) x += 1f;
+        if (Input.GetKey(KeyCode.W)) z += 1f; // W = lebih cepat maju
+        if (Input.GetKey(KeyCode.S)) z -= 1f; // S = melambat / rem
+        if (Input.GetKey(KeyCode.A)) x -= 1f; // A = belok kiri
+        if (Input.GetKey(KeyCode.D)) x += 1f; // D = belok kanan
 
         inputDirection = Vector3.ClampMagnitude(
             new Vector3(x, 0f, z),
@@ -293,3 +293,19 @@ public class BoatMovement : MonoBehaviour
         );
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: BoatMovement.cs (GERAK & SETIR KAPAL - MILIK TEMAN)
+// =========================================================================
+// Nempel di: GameObject "Boat" (Inspector -> komponen "Boat Movement").
+//
+// Ringkasan isi:
+// - Update()                    : Baca tombol keyboard W/A/S/D dan miringkan badan kapal (UpdateVisualTilt).
+// - FixedUpdate()               : Gerakkan kapal maju otomatis (+Z) + input WASD + efek dorongan tabrakan (externalVelocity).
+// - SetSlowMotion(bool)         : Dipanggil saat popup klasifikasi muncul supaya kapal melambat jadi 15%.
+// - ApplyKnockback(Vector3)     : Dipanggil BoatCollisionResponse.cs saat nabrak batu/kayu.
+// - ResetMovementForCheckpoint(): Hentikan semua kecepatan & luruskan kapal saat respawn.
+//
+// Cara Live-Edit cepat:
+// - Ubah kecepatan maju / belok: langsung ubah Move Speed & Auto Forward Speed di Inspector Boat.
+// - Ubah tombol setir (misal tambah Panah): ubah Input.GetKey(KeyCode.W/A/S/D) di fungsi Update().

@@ -4,18 +4,18 @@ using UnityEngine;
 public class EnvironmentLooper : MonoBehaviour
 {
     [Header("References")]
-    public Transform boat;
-    public Transform riverReference;
-    public Transform[] segments;
+    public Transform boat;           // Objek Kapal
+    public Transform riverReference; // Referensi objek River untuk mengukur panjang 1 segmen sungai
+    public Transform[] segments;     // Daftar 3 segmen sungai (0 = Env 01, 1 = Env 02, 2 = Env 03)
 
     [Header("Settings")]
-    public bool arrangeSegmentsOnStart = true;
+    public bool arrangeSegmentsOnStart = true; // Susun otomatis Env 01 -> 02 -> 03 berurutan saat Play
     public bool loopForward = true;
     public bool loopBackward = true;
 
     [Header("Course Mode")]
     [Tooltip("Aktifkan untuk level dengan 3 environment dan finish tetap di EnvironmentSegment_03.")]
-    public bool finiteCourseMode = true;
+    public bool finiteCourseMode = true; // True = sungai punya finish di Env 03 (tidak berputar selamanya)
 
     [Header("Custom 3D Assets (Opsional: Drag Prefab Stones / Wood Logs ke sini)")]
     public GameObject[] customRockPrefabs;
@@ -206,3 +206,18 @@ public class EnvironmentLooper : MonoBehaviour
         return index;
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: EnvironmentLooper.cs (PENYUSUN 3 SEGMEN SUNGAI - MILIK TEMAN)
+// =========================================================================
+// Urutan jalan: ExecutionOrder -100 (jalan paling awal sebelum NaturalRiverObstacles -50).
+//
+// Ringkasan isi:
+// - Start():
+//   1) Ukur panjang 1 segmen sungai (segmentLength) dari ukuran objek River.
+//   2) Susun EnvironmentSegment_01, 02, 03 berurutan ke depan (+Z).
+//   3) Pasang otomatis script NaturalRiverObstacles.cs milikmu lewat AddComponent lalu panggil PopulateAllSegments().
+// - LateUpdate(): Hanya dipakai kalau mode endless/loop aktif (saat ini finiteCourseMode = true, jadi tidak looping).
+//
+// Cara Live-Edit cepat:
+// - Tambah/ganti prefab 3D batu & kayu: drag ke Custom Rock Prefabs / Custom Log Prefabs di Inspector.

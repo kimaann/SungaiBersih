@@ -373,3 +373,16 @@ public class TreeSpawner : MonoBehaviour
             Destroy(generatedRoot.GetChild(i).gameObject);
     }
 }
+
+
+// =========================================================================
+// CONTEKAN CEPAT: TreeSpawner.cs (PENYEBAR POHON HUTAN ENV 01 - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: menanam pohon secara acak di daratan kiri/kanan sungai (Environment 01)
+// menggunakan Raycast ke tanah biar pohon menempel pas di permukaan dan tidak masuk area tebing/sungai.
+//
+// Cara Live-Edit cepat (langsung di Inspector):
+// - Perbanyak / kurangi pohon : ubah Spawn Count (default 100).
+// - Atur jarak antar pohon    : ubah Min Distance (default 4).
+// - Atur jarak dari sungai    : ubah River Side Padding (default 5).
+// - Ubah pola acak            : ubah Random Seed.

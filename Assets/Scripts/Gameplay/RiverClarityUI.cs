@@ -36,9 +36,9 @@ public class RiverClarityUI : MonoBehaviour
     [SerializeField] private Color clearHorizonColor = new Color32(145, 210, 204, 255);
 
     [Header("Pengaturan Kejernihan")]
-    [SerializeField, Range(0f, 100f)] private float startingClarity = 50f;
-    [SerializeField] private float correctIncrease = 10f;
-    [SerializeField] private float wrongDecrease = 5f;
+    [SerializeField, Range(0f, 100f)] private float startingClarity = 50f; // Kejernihan awal saat mulai game (50%)
+    [SerializeField] private float correctIncrease = 10f;                  // Tambah +10% tiap jawab pilah sampah benar
+    [SerializeField] private float wrongDecrease = 5f;                     // Kurang -5% tiap jawab salah atau waktu habis
 
     [Header("Akhir Permainan")]
     [SerializeField] private Transform boat;
@@ -431,3 +431,19 @@ public class RiverClarityUI : MonoBehaviour
             Time.timeScale = 1f;
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: RiverClarityUI.cs (KEJERNIHAN & WARNA AIR - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: menghitung persentase kejernihan air (0% - 100%), memperbarui bar kejernihan,
+// dan mengubah warna air sungai dari keruh kecokelatan -> biru jernih secara bertahap.
+//
+// Ringkasan isi:
+// - HandleClassificationAnswered(): Jawab benar +10%, jawab salah -5% (berlangganan dari BoatTrashCollector).
+// - HandleClassificationTimeout() : Kehabisan waktu -5%.
+// - UpdateWaterColors()           : Campur warna air keruh & jernih pakai Color.Lerp lalu kirim ke shader River.
+// - RestoreClarity(float)         : Dipanggil checkpoint saat respawn untuk mengembalikan nilai kejernihan.
+//
+// Cara Live-Edit cepat:
+// - Ubah kejernihan awal / poin benar / penalti salah: ubah Starting Clarity, Correct Increase, Wrong Decrease di Inspector.
+// - Ubah warna air keruh atau jernih: ubah warna Muddy / Clear Color di Inspector.

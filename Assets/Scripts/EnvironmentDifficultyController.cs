@@ -10,20 +10,20 @@ public class EnvironmentDifficultyController : MonoBehaviour
     [Header("AUTO FORWARD SPEED KAPAL")]
     [Tooltip("Multiplier kecepatan otomatis kapal saat Environment 02. 1.2 = 20% lebih cepat.")]
     [SerializeField, Min(0.01f)]
-    private float environment2BoatSpeedMultiplier = 1.2f;
+    private float environment2BoatSpeedMultiplier = 1.2f; // Stage 2: kapal 1.2x lebih cepat
 
     [Tooltip("Multiplier kecepatan otomatis kapal saat Environment 03. 1.4 = 40% lebih cepat.")]
     [SerializeField, Min(0.01f)]
-    private float environment3BoatSpeedMultiplier = 1.4f;
+    private float environment3BoatSpeedMultiplier = 1.4f; // Stage 3: kapal 1.4x lebih cepat
 
     [Header("KESULITAN TAMBAHAN")]
     [Tooltip("Multiplier arus/sampah pada Environment 02. Isi 1 jika tidak ingin mempercepat arus.")]
     [SerializeField, Min(0.01f)]
-    private float environment2RiverSpeedMultiplier = 1.8f;
+    private float environment2RiverSpeedMultiplier = 1.8f; // Stage 2: arus sampah 1.8x lebih cepat
 
     [Tooltip("Multiplier gerakan kayu/obstacle pada Environment 03. Isi 1 jika tidak ingin mempercepat obstacle.")]
     [SerializeField, Min(0.01f)]
-    private float environment3ObstacleSpeedMultiplier = 1.7f;
+    private float environment3ObstacleSpeedMultiplier = 1.7f; // Stage 3: kayu gerak 1.7x lebih cepat
 
     private int lastActiveSegmentIndex = -1;
 
@@ -191,3 +191,16 @@ public class EnvironmentDifficultyController : MonoBehaviour
         );
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: EnvironmentDifficultyController.cs (PENGATUR KESULITAN STAGE - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: bikin permainan makin menantang saat kapal masuk Stage 2 dan Stage 3.
+//
+// Ringkasan isi:
+// - Start()                            : Tunggu 1 frame sampai semua segmen & obstacle siap, lalu setel pengali arus & kayu.
+// - Update()                           : Cek kapal sedang di segmen 1, 2, atau 3 -> ubah kecepatan maju kapal otomatis.
+// - ApplyRiverAndObstacleDifficulty()  : Mempercepat TrashFlowMovement di Env 2 (1.8x) dan MovingObstacle di Env 3 (1.7x).
+//
+// Cara Live-Edit cepat:
+// - Ubah tingkat kesulitan tiap stage: cukup ubah 4 angka multiplier di Inspector (1.0 = normal, 2.0 = 2x lipat).

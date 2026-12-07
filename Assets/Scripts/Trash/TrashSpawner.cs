@@ -4,24 +4,24 @@ using UnityEngine;
 public class TrashSpawner : MonoBehaviour
 {
     [Header("Prefab Sampah")]
-    [SerializeField] private TrashItem[] trashPrefabs;
+    [SerializeField] private TrashItem[] trashPrefabs; // Daftar prefab sampah yang akan di-spawn acak
 
     [Header("Jumlah Sampah")]
-    [SerializeField] private int spawnCount = 25;
+    [SerializeField] private int spawnCount = 25; // Jumlah sampah yang dimunculkan per segmen
 
     [Header("Area Spawn")]
     [SerializeField] private Vector2 spawnAreaSize =
-        new Vector2(16f, 180f);
+        new Vector2(16f, 180f); // Lebar (X) & panjang (Z) area penyebaran sampah
 
     [Tooltip("Offset dari permukaan River. Gunakan 0 untuk tepat di permukaan air.")]
-    [SerializeField] private float spawnHeight = 0f;
+    [SerializeField] private float spawnHeight = 0f; // Ketinggian tambahan dari permukaan air
 
     [Tooltip("Isi jika nama objek air bukan 'River'. Jika kosong, script mencari child 'River' pada parent segment.")]
     [SerializeField] private Transform riverSurface;
 
     [Header("Jarak Antar Sampah")]
-    [SerializeField] private float minDistance = 3f;
-    [SerializeField] private int maxAttemptsPerTrash = 30;
+    [SerializeField] private float minDistance = 3f;         // Jarak minimal antar 2 sampah biar tidak menumpuk
+    [SerializeField] private int maxAttemptsPerTrash = 30;   // Maksimal percobaan cari posisi kosong per sampah
 
     private readonly List<Vector3> spawnedPositions =
         new List<Vector3>();
@@ -280,3 +280,18 @@ public class TrashSpawner : MonoBehaviour
         return false;
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: TrashSpawner.cs (PENYEBAR SAMPAH DI SUNGAI - MILIK TEMAN)
+// =========================================================================
+// Nempel di: Objek TrashSpawner di dalam tiap EnvironmentSegment.
+//
+// Ringkasan isi:
+// - ResolveRiverSurface()     : Deteksi otomatis tinggi permukaan air (River) agar sampah pas di air.
+// - SpawnTrash()              : Munculkan sampah acak sebanyak spawnCount, cek jarak minimal (minDistance)
+//                               dan cek IsBlockedByObstacle() supaya sampah tidak muncul di dalam batu/kayu.
+// - AlignVisualCenterToWater(): Ratakan tengah model 3D sampah dengan air biar tidak melayang.
+//
+// Cara Live-Edit cepat:
+// - Tambah / kurangi jumlah sampah: ubah Spawn Count di Inspector TrashSpawner.
+// - Atur kerapatan sampah         : ubah Min Distance di Inspector TrashSpawner.

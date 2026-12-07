@@ -28,12 +28,12 @@ public class EnvironmentCheckpointManager : MonoBehaviour
     [SerializeField] private float checkpointXOffset = 0f;
 
     [Header("RESPAWN")]
-    [SerializeField, Min(0f)] private float respawnDelay = 0.8f;
+    [SerializeField, Min(0f)] private float respawnDelay = 0.8f; // Jeda 0,8 detik sebelum kapal muncul lagi di checkpoint
 
-    private int currentCheckpointIndex;
-    private Vector3 checkpointPosition;
+    private int currentCheckpointIndex; // Indeks checkpoint saat ini (0 = Env 1, 1 = Env 2, 2 = Env 3)
+    private Vector3 checkpointPosition; // Koordinat posisi respawn tersimpan
     private Quaternion checkpointRotation;
-    private float checkpointClarity;
+    private float checkpointClarity;    // Nilai kejernihan air tersimpan saat masuk checkpoint (minimal 1%)
     private Transform checkpointSegment;
 
     private bool isInitialized;
@@ -409,3 +409,20 @@ public class EnvironmentCheckpointManager : MonoBehaviour
         return null;
     }
 }
+
+// =========================================================================
+// CONTEKAN CEPAT: EnvironmentCheckpointManager.cs (SISTEM CHECKPOINT & RESPAWN - MILIK TEMAN)
+// =========================================================================
+// Tugasnya: menyimpan titik aman di awal Env 01, 02, 03 dan mengembalikan kapal ke sana saat Retry/Gagal.
+//
+// Ringkasan isi:
+// - Update()              : Memantau posisi Z kapal -> jika masuk Env 2 atau 3, simpan posisi & kejernihan baru.
+// - RetryFromCheckpoint() : Dipanggil tombol RETRY (dari Pause / Game Over) untuk mulai ulang dari checkpoint terakhir.
+// - RespawnRoutine()      : Urutan respawn:
+//   1) Matikan gerak & klasifikasi kapal -> jeda 0,8 detik -> pindahkan kapal ke checkpointPosition.
+//   2) Panggil boatHealth.RestoreToMaxHealth() (script milikmu) agar HP penuh lagi.
+//   3) Panggil claritySystem.RestoreClarity() agar kejernihan air kembali seperti saat masuk checkpoint.
+//   4) Panggil obstacle.ResetObstacle() (script milikmu) agar semua kayu di segmen itu balik ke posisi awal.
+//
+// Cara Live-Edit cepat:
+// - Ubah lama jeda respawn: ubah Respawn Delay (detik) di Inspector.
