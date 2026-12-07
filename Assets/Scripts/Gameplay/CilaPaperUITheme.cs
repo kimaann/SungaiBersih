@@ -239,8 +239,8 @@ public class CilaPaperUITheme : MonoBehaviour
         {
             if (lastKnownHp >= 0 && boatHealth.CurrentHealth < lastKnownHp)
             {
-                hitFlashTimer = 0.30f; // Durasi flash merah pinggir layar
-                hpShakeTimer = 0.28f;  // Durasi getar kartu HP
+                hitFlashTimer = 0.45f; // Durasi flash merah pinggir layar
+                hpShakeTimer = 0.65f;  // Durasi getar kartu HP (seperti gempa)
                 int lostIdx = Mathf.Clamp(Mathf.CeilToInt(boatHealth.CurrentHealth / GetHpPerHeart()), 0, 4); // 0, 4 itu jumlah indexnya berarti 5 kalo mau 10 berarti 9
                 if (heartImages != null && heartImages[lostIdx] != null)
                     StartCoroutine(AnimatePopIn(heartImages[lostIdx].transform, 1.35f, 0.22f));
@@ -252,14 +252,14 @@ public class CilaPaperUITheme : MonoBehaviour
         if (hitEdgeImages != null && hitFlashTimer > 0f)
         {
             hitFlashTimer = Mathf.Max(0f, hitFlashTimer - Time.unscaledDeltaTime);
-            Color c = new Color(0.88f, 0.20f, 0.18f, (hitFlashTimer / 0.30f) * 0.60f);
+            Color c = new Color(0.88f, 0.20f, 0.18f, (hitFlashTimer / 0.45f) * 0.65f);
             for (int i = 0; i < hitEdgeImages.Length; i++) hitEdgeImages[i].color = c;
         }
 
         if (hpBadgeRt != null && hpShakeTimer > 0f)
         {
             hpShakeTimer = Mathf.Max(0f, hpShakeTimer - Time.unscaledDeltaTime);
-            float ox = Mathf.Sin(Time.unscaledTime * 55f) * ((hpShakeTimer / 0.28f) * 7f);
+            float ox = Mathf.Sin(Time.unscaledTime * 65f) * ((hpShakeTimer / 0.65f) * 18f);
             hpBadgeRt.anchoredPosition = hpShakeTimer > 0f ? hpBadgeBasePos + new Vector2(ox, 0f) : hpBadgeBasePos;
         }
     }

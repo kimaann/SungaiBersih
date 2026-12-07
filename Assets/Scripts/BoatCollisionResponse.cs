@@ -115,7 +115,7 @@ public class BoatCollisionResponse : MonoBehaviour
             if (tookDamageThisFrame)
             {
                 GameSfx.PlayHitRock();
-                if (cameraFollow != null) cameraFollow.TriggerShake(0.18f, 0.35f);
+                if (cameraFollow != null) cameraFollow.TriggerShake(0.65f, 3.0f); // Getar kuat seperti gempa saat nabrak batu
             }
             return;
         }
@@ -131,7 +131,7 @@ public class BoatCollisionResponse : MonoBehaviour
             dir = dir.sqrMagnitude < 0.001f ? -transform.forward : dir.normalized;
 
             if (boatMovement != null) boatMovement.ApplyKnockback(dir * boatKnockbackStrength);
-            if (tookDamageThisFrame && cameraFollow != null) cameraFollow.TriggerShake(0.14f, 0.25f);
+            if (tookDamageThisFrame && cameraFollow != null) cameraFollow.TriggerShake(0.45f, 2.0f); // Getar seperti gempa saat nabrak kayu
         }
 
         // Matikan gerak otomatis kayu & buat tembus dari kapal agar tidak mengganjal.

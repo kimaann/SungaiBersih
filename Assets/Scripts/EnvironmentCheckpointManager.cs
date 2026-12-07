@@ -410,6 +410,38 @@ public class EnvironmentCheckpointManager : MonoBehaviour
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // =========================================================================
 // CONTEKAN CEPAT: EnvironmentCheckpointManager.cs (SISTEM CHECKPOINT & RESPAWN - MILIK TEMAN)
 // =========================================================================

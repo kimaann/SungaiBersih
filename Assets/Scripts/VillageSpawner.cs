@@ -32,10 +32,12 @@ public class VillageSpawner : MonoBehaviour
     [SerializeField] private int maxAttemptsPerHouse = 100;
 
     [Header("HOUSE SIZE")]
-    [SerializeField] private Vector2 houseWidthRange =
+    [SerializeField]
+    private Vector2 houseWidthRange =
         new Vector2(8f, 10f);
 
-    [SerializeField] private Vector2 houseDepthRange =
+    [SerializeField]
+    private Vector2 houseDepthRange =
         new Vector2(6f, 8f);
 
     [Header("RANDOM VARIATION")]
@@ -688,6 +690,11 @@ public class VillageSpawner : MonoBehaviour
         }
     }
 }
+
+
+
+
+
 
 
 

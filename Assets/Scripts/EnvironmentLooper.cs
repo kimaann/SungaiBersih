@@ -207,6 +207,31 @@ public class EnvironmentLooper : MonoBehaviour
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // =========================================================================
 // CONTEKAN CEPAT: EnvironmentLooper.cs (PENYUSUN 3 SEGMEN SUNGAI - MILIK TEMAN)
 // =========================================================================

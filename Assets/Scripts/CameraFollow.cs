@@ -121,6 +121,28 @@ public class CameraFollow : MonoBehaviour
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // =========================================================================
 // CONTEKAN CEPAT: CameraFollow.cs (KAMERA PENGIKUT KAPAL - MILIK TEMAN)
 // =========================================================================

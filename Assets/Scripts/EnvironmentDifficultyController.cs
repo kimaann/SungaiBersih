@@ -192,6 +192,31 @@ public class EnvironmentDifficultyController : MonoBehaviour
     }
 }
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // =========================================================================
 // CONTEKAN CEPAT: EnvironmentDifficultyController.cs (PENGATUR KESULITAN STAGE - MILIK TEMAN)
 // =========================================================================
